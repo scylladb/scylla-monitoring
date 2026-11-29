@@ -468,8 +468,10 @@ def options(argv, v, paths):
             o["prom_targets"].append(opt)
         elif opt == "--p999":
             o["p999"] = True
-        elif opt in ("-e", "--verbose", "--quick-startup"):
-            pass  # -e only matters for -v latest; nothing waits to be quick about
+        elif opt == "-e":
+            o["enterprise"] = True
+        elif opt in ("--verbose", "--quick-startup"):
+            pass  # nothing waits to be quick about
     if o["auto_restart"]:
         o["docker_param"] += " --restart=unless-stopped"
     return o
@@ -530,6 +532,8 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
         o["versions"] = v.get("ALL", "")
     if not o["versions"]:
         raise ConfigError("Scylla-version was not found, add -v with a specific version (i.e. -v 2021.1)")
+    if o["enterprise"]:
+        stack.warnings.append("-e is deprecated and ignored, it will be removed in a future release")
     if o["log_collector"] not in ("alloy", "promtail", "none"):
         raise ConfigError("Unknown --log-collector '%s', use alloy, promtail or none" % o["log_collector"])
     run_loki = o["run_loki"] and o["log_collector"] != "none"
