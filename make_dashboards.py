@@ -620,7 +620,7 @@ def write_as_file(name_path, result, dir, replace_strings):
     write_json(os.path.join(dir, name), result["dashboard"], replace_strings)
 
 def parse_version(v):
-    if v == 'master':
+    if v in ('master', 'any'):
         return MASTER_VERSION
     return int(v)
 

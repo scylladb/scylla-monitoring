@@ -63,9 +63,6 @@ fi
 if [ -z ${DEFAULT_VERSION[$CURRENT_VERSION]} ]; then
 	BRANCH_VERSION=$(echo $CURRENT_VERSION | cut -d'.' -f1,2)
 fi
-if [ "$1" = "-e" ]; then
-	DEFAULT_VERSION=${DEFAULT_ENTERPRISE_VERSION[$BRANCH_VERSION]}
-fi
 
 # NO_MANAGER=1 in env.sh or the environment is --no-manager; -M overrides it
 if [ "$NO_MANAGER" = "1" ]; then
@@ -111,7 +108,7 @@ function usage {
 Options:
   -h print this help and exit
   --version print the current monitoring version and the supported versions and exit.
-  -e
+  -e                             - Deprecated and ignored, it will be removed in a future release.
   -d path/to/Prometheus/data/dir - Set an external data directory for the Prometheus data
   -L ip                          - Resolve the servers from a Scylla Manager running on the given address.
   -G path/to/Grafana/data-dir    - Set an external data directory for the Grafana data.
@@ -607,6 +604,9 @@ while getopts ':hleEd:g:p:v:s:n:a:c:j:b:m:r:R:M:G:D:L:N:C:Q:A:f:P:S:T:k:' option
 		;;
 	v)
 		VERSIONS=$OPTARG
+		;;
+	e)
+		log WARNING "-e is deprecated and ignored, it will be removed in a future release."
 		;;
 	M)
 		MANAGER_VERSION=$OPTARG
