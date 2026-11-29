@@ -84,6 +84,7 @@ while getopts ':htDv:j:M:S:B:P:s:R:F' option; do
 		VERSIONS=${SUPPORTED_VERSIONS[$BRANCH_VERSION]}
 		FORMAT_COMAND="$FORMAT_COMAND -v $VERSIONS"
 		MANAGER_VERSION=${MANAGER_SUPPORTED_VERSIONS[$BRANCH_VERSION]}
+		VECTOR_VERSION=${VECTOR_SUPPORTED_VERSIONS[$BRANCH_VERSION]:-$VECTOR_VERSION}
 		;;
 	R)
 		DASHBOARD_REFRESH=$OPTARG
@@ -205,7 +206,7 @@ done
 
 if [ "$VECTOR_SEARCH" != "" ]; then
     if [ -e grafana/scylla-vector-search.template.json ]; then
-        oring_v=$VECTOR_VERSION
+      for oring_v in $VECTOR_VERSION; do
         v=$(echo $oring_v | cut -d'.' -f1)
         VERDIR="grafana/build/vector_$v"
         mkdir -p $VERDIR
@@ -218,6 +219,7 @@ if [ "$VECTOR_SEARCH" != "" ]; then
                 echo "notice: grafana/scylla-vector-search.template.json was updated, run ./generate-dashboards.sh $FORMAT_COMAND"
             fi
         fi
+      done
     fi
 fi
 for val in "${GRAFANA_DASHBOARD_ARRAY[@]}"; do
