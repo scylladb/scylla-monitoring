@@ -7,6 +7,8 @@ import shlex
 import yaml
 import argparse
 import email
+import base64
+import io
 
 HOME_DIR='/home/centos/'
 USER='centos'
@@ -84,11 +86,23 @@ def getGCEData(args):
     url = 'http://metadata.google.internal/computeMetadata/v1/instance/attributes/user-data' if args.address == "" else args.address
     return get_parsed_message(url, headers={'Metadata-Flavor': "Google"})
 
+def getAzureData(args):
+    # Azure returns the user data base64 encoded
+    url = 'http://169.254.169.254/metadata/instance/compute/userData?api-version=2021-01-01&format=text' if args.address == "" else args.address
+    try:
+        req = urllib.request.Request(url, headers={'Metadata': 'true'})
+        return parse_message(io.BytesIO(base64.b64decode(urllib.request.urlopen(req).read())))
+    except Exception as err:
+        print(f"Unexpected {err=}, {type(err)=}")
+        return None
+
 def getData(args):
     if args.cloud == 'aws':
         return getAWSData(args)
     elif args.cloud == 'gce':
         return getGCEData(args)
+    elif args.cloud == 'azure':
+        return getAzureData(args)
     return {}
 
 def getVersions(version):
@@ -137,7 +151,7 @@ def add_dashboard(scylla_monitoring, data):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description='Setup Scylla Monitoring from userdata', conflict_handler="resolve")
     parser.add_argument('-u', '--user', default="centos", help='The username that is being used')
-    parser.add_argument('-c', '--cloud', default="aws", help='The cloud to connect to (aws/gcp)')
+    parser.add_argument('-c', '--cloud', default="aws", help='The cloud to connect to (aws/gce/azure)')
     parser.add_argument('-a', '--address', default="", help='If set uses the provided address to fetch the data from')
     args = parser.parse_args()
     data = getData(args)

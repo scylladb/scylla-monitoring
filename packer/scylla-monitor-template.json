@@ -85,6 +85,34 @@
         "keep": 1,
         "keep_action": "terminate"
       }
+    },
+    {
+      "type": "azure-arm",
+      "use_azure_cli_auth": true,
+      "os_type": "Linux",
+      "image_publisher": "Canonical",
+      "image_offer": "{{user `azure_image_offer`}}",
+      "image_sku": "{{user (printf \"azure_image_sku_%s\" (user \"arch\")) }}",
+      "vm_size": "{{user (printf \"azure_vm_size_%s\" (user \"arch\")) }}",
+      "ssh_username": "{{user `azure_ssh_username`}}",
+      "ssh_timeout": "5m",
+      "build_resource_group_name": "{{user `azure_build_resource_group`}}",
+      "virtual_network_name": "{{user `azure_virtual_network`}}",
+      "private_virtual_network_with_public_ip": true,
+      "shared_image_gallery_destination": {
+        "resource_group": "{{user `azure_gallery_resource_group`}}",
+        "gallery_name": "{{user `azure_gallery_name`}}",
+        "image_name": "{{user (printf \"azure_gallery_image_name_%s\" (user \"arch\")) }}",
+        "image_version": "{{user `azure_gallery_image_version`}}",
+        "replication_regions": "{{user `azure_replication_regions`}}",
+        "storage_account_type": "{{user `azure_storage_account_type`}}"
+      },
+      "azure_tags": {
+        "name": "{{ user `monitor_image_name` }}",
+        "monitoring_version": "{{ user `monitor_version`| clean_resource_name }}",
+        "branch": "branch-{{ user `monitor_branch`| clean_resource_name }}",
+        "arch": "{{ user `arch` }}"
+      }
     }
   ],
   "provisioners": [
@@ -134,6 +162,16 @@
         "sudo /home/{{user `gcp_ssh_username`}}/add_centos_user.sh --os ubuntu --copy"
       ],
       "only": ["googlecompute"]
+    },
+    {
+      "type": "shell",
+      "inline": [
+        "sudo /home/{{user `azure_ssh_username`}}/scylla_monitoring_install_ami {{ user `azure_install_args` }}",
+        "sudo /home/{{user `azure_ssh_username`}}/add_centos_user.sh --os ubuntu --copy",
+        "rm -f /home/{{user `azure_ssh_username`}}/.ssh/authorized_keys",
+        "sudo waagent -force -deprovision"
+      ],
+      "only": ["azure-arm"]
     }
   ],
   "post-processors": [
@@ -169,6 +207,20 @@
     "gcp_instance_type_amd64": "n1-standard-1",
     "gcp_instance_type_arm64": "t2a-standard-2",
     "gcp_ssh_username": "ubuntu",
-    "gcp_install_args": "--cloud gce --os ubuntu --verbose --version {{ user `monitor_version` }} --arch {{ user `arch` }}"
+    "gcp_install_args": "--cloud gce --os ubuntu --verbose --version {{ user `monitor_version` }} --arch {{ user `arch` }}",
+
+    "azure_gallery_resource_group": "SCYLLA-IMAGES",
+    "azure_gallery_name": "scylladb_dev",
+    "azure_gallery_image_name_amd64": "scylladb-monitor-x64",
+    "azure_gallery_image_version": "{{ isotime \"2006.0102.150405\" }}",
+    "azure_replication_regions": "eastus",
+    "azure_storage_account_type": "Standard_LRS",
+    "azure_build_resource_group": "scylla-images",
+    "azure_virtual_network": "scylla-images",
+    "azure_image_offer": "ubuntu-24_04-lts",
+    "azure_image_sku_amd64": "server",
+    "azure_vm_size_amd64": "Standard_D4_v4",
+    "azure_ssh_username": "ubuntu",
+    "azure_install_args": "--cloud azure --os ubuntu --verbose --version {{ user `monitor_version` }} --arch {{ user `arch` }}"
   }
 }

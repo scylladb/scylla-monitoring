@@ -2,13 +2,14 @@
 
 ## Requirements
 - Packer >= v1.10.0
-- Packer AWS and GCP plugins
+- Packer AWS, GCP and Azure plugins
 
 To install the required plugins, run the following:
 
 ```shell
 packer plugins install github.com/hashicorp/googlecompute
 packer plugins install github.com/hashicorp/amazon
+packer plugins install github.com/hashicorp/azure
 ```
 
 ## Build
@@ -24,6 +25,9 @@ packer build -only=amazon-ebs -var monitor_version="4.6.1" scylla-monitor-templa
 
 # GCP only
 packer build -only=googlecompute -var monitor_version="4.6.1" scylla-monitor-template.json
+
+# Azure only
+packer build -only=azure-arm -var monitor_version="4.6.1" scylla-monitor-template.json
 ```
 ## Variables
 
@@ -76,6 +80,23 @@ Set your GCP service account key as an environment variable:
 ```shell
 export GOOGLE_APPLICATION_CREDENTIALS="/path/to/your/service-account-file.json"
 ```
+
+#### Azure
+Log in with the Azure CLI; Packer uses that login:
+```shell
+az login
+```
+
+## Azure image
+
+The Azure image is amd64 only. Packer publishes it to an Azure Compute Gallery
+(`azure_gallery_name` in `azure_gallery_resource_group`) as a new version of the image
+definition `azure_gallery_image_name`. The version is the build timestamp
+(`YYYY.MMDD.HHMMSS`); the Monitoring version is in the `monitoring_version` tag.
+
+The image definition must exist before the build. The **Build Cloud Images** workflow
+creates it when it is missing. The workflow builds the Azure image only when `azure`
+is listed in its `clouds` input.
 
 ## Deleting images
 

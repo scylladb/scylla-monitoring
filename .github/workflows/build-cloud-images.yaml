@@ -12,7 +12,7 @@ on:
         description: 'Archs to build, space separated (amd64 arm64). Empty = all'
         required: false
       clouds:
-        description: 'Clouds to build, space separated (aws gcp). Empty = all'
+        description: 'Clouds to build, space separated (aws gcp azure). Empty = aws gcp'
         required: false
       aws_regions:
         description: 'AWS regions to copy the AMI to, comma separated. Empty = template default'
@@ -52,6 +52,15 @@ jobs:
           workload_identity_provider: ${{ secrets.MONITOR_GCP_WORKLOAD_IDENTITY_PROVIDER }}
           service_account: ${{ secrets.MONITOR_GCP_SERVICE_ACCOUNT }}
 
+      # Azure is built on request only; the login works for runs on master
+      - name: Setup Azure credentials
+        if: contains(github.event.inputs.clouds, 'azure')
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
       - name: Determine Scylla Monitor version
         run: |
           if ${{ github.event_name == 'workflow_dispatch' }}; then
@@ -75,6 +84,7 @@ jobs:
         run: |
           packer plugins install github.com/hashicorp/googlecompute
           packer plugins install github.com/hashicorp/amazon
+          packer plugins install github.com/hashicorp/azure
           # Inputs are word split below; do not expand globs like '*'
           set -f
           AWS_REGIONS="${AWS_REGIONS// /}"
@@ -102,10 +112,23 @@ jobs:
                 aws) only+=amazon-ebs, ;;
                 # No GCP arm64 image
                 gcp) [ "$arch" = arm64 ] || only+=googlecompute, ;;
+                # No Azure arm64 image
+                azure) [ "$arch" = arm64 ] || only+=azure-arm, ;;
                 *) echo "Unknown cloud: $cloud"; exit 1 ;;
               esac
             done
             [ -n "$only" ] || continue
+            case $only in *azure-arm*)
+              # Packer publishes into an image definition that must exist
+              v() { jq -r ".variables.$1" scylla-monitor-template.json; }
+              az sig image-definition show -g "$(v azure_gallery_resource_group)" --gallery-name "$(v azure_gallery_name)" \
+                --gallery-image-definition "$(v azure_gallery_image_name_amd64)" --output none 2>/dev/null ||
+              az sig image-definition create -g "$(v azure_gallery_resource_group)" --gallery-name "$(v azure_gallery_name)" \
+                --gallery-image-definition "$(v azure_gallery_image_name_amd64)" \
+                --publisher ScyllaDB --offer scylla-monitoring --sku "$(v azure_gallery_image_name_amd64)" \
+                --os-type Linux --os-state Generalized --hyper-v-generation V2 --architecture x64 \
+                --location "$(v azure_replication_regions)" --output none ;;
+            esac
             packer build -only="${only%,}" -var monitor_version="$MONITOR_VERSION" -var monitor_branch="$MONITOR_BRANCH" -var arch="$arch" \
               ${AWS_REGIONS:+-var aws_ami_regions="$AWS_REGIONS"} scylla-monitor-template.json
             built=1
