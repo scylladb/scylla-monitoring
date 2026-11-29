@@ -388,7 +388,7 @@ Stop
 Start a Specific Scylla Monitoring Stack Version
 .................................................
 
-By default, start-all.sh will start with dashboards for the latest Scylla Open source version and the latest Scylla Manager version.
+By default, start-all.sh will start with the ``any`` dashboards, which serve every supported Scylla version, and the ``any`` Scylla Manager dashboard, which serves every supported Scylla Manager version.
 
 You can specify specific scylla version with the ``-v`` flag and Scylla Manager version with ``-M`` flag.
 
