@@ -527,7 +527,7 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
     if o["versions"] == "latest":
         if branch in ("", "master"):
             raise ConfigError("-v latest is not supported on the master branch, use a specific version")
-        o["versions"] = (v.get("DEFAULT_ENTERPRISE_VERSION", {}) if o["enterprise"] else default_version).get(branch, "")
+        o["versions"] = default_version.get(branch, "")
     elif o["versions"] == "all":
         o["versions"] = v.get("ALL", "")
     if not o["versions"]:
