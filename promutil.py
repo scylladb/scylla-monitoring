@@ -8,8 +8,8 @@ import os
 
 from datetime import datetime, timedelta
 
-time_format = re.compile('(\d+)([smhdw])')
-has_port = re.compile('[^:]+:(\d+)$')
+time_format = re.compile(r'(\d+)([smhdw])')
+has_port = re.compile(r'[^:]+:(\d+)$')
 def add_port_if_needed(host):
     if has_port.match(host):
         return host
