@@ -96,23 +96,8 @@ if [ "$STACK_ID" != "" ]; then
 	PROMETHEUS_NAME="aprom-"${STACK_PROMETHEUS["$STACK_ID"]}
 fi
 
-docker exec $PROMETHEUS_NAME kill 15
-TRIES=0
-OK=0
-until [ $OK -eq 1 ] || [ $TRIES -eq $PROMETHEUS_KILL_WAITTIME ]; do
-	if VAL=$(docker logs aprom |& tail -1 | grep 'See you next time'); then
-		if [ -z "$VAL" ]; then
-			printf '.'
-			((TRIES = TRIES + 1))
-			sleep 1
-		else
-			OK=1
-		fi
-	else
-		OK=1
-	fi
-done
-sleep 2
+# SIGTERM, wait for a clean shutdown, kill after the timeout
+docker stop -t $PROMETHEUS_KILL_WAITTIME $PROMETHEUS_NAME
 ./kill-container.sh $PROMETHEUS_PORT -b aprom
 ./kill-container.sh $GRAFANA_PORT -b agraf
 ./kill-container.sh $ALERTMANAGER_PORT -b aalert

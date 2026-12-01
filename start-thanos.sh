@@ -42,6 +42,7 @@ datasources:
   access: proxy
   basicAuth: false
 "
+	mkdir -p grafana/provisioning/datasources
 	echo "$__datasource" >grafana/provisioning/datasources/thanos.yaml
 }
 LIMITS=""
