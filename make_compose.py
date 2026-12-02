@@ -871,9 +871,9 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
         extra += ["GF_AUTH_LDAP_ENABLED=true", "GF_AUTH_LDAP_CONFIG_FILE=/etc/grafana/ldap.toml",
                   "GF_AUTH_LDAP_ALLOW_SIGN_UP=true"]
     # a NAME=value; a NAME alone gets the value below, as start-grafana.sh exports it for one
-    explicit = {e.partition("=")[0] for e in extra + docker.get("environment", []) +
-                compose_settings(o["limits"].get("grafana", ""), "--limit grafana").get("environment", [])
-                if "=" in e}
+    passed = docker.get("environment", []) + compose_settings(o["limits"].get("grafana", ""),
+                                                              "--limit grafana").get("environment", [])
+    explicit = {e.partition("=")[0] for e in extra + passed if "=" in e}
     # read above, where --allow-embedding and --disable-embedding win
     own = {"GF_SECURITY_ADMIN_PASSWORD", "GF_SECURITY_ALLOW_EMBEDDING", "GF_SECURITY_COOKIE_SECURE",
            "GF_SECURITY_COOKIE_SAMESITE"}
@@ -891,9 +891,20 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
         stack.files[paths.abs(o["render_token_file"])] = (token + "\n", 0o600)
     if renderer:
         stack.env["GRAFANA_RENDERER_TOKEN"] = token
-        root = next((e.partition("=")[2] for e in extra if e.startswith("GF_SERVER_ROOT_URL=")),
-                    sourced.get("GF_SERVER_ROOT_URL", ""))
-        root = "" if re.match(r"https?://", root) else root.rstrip("/")
+        def grafana_env(name):
+            # the last one, the one Grafana gets when a name is given twice;
+            # the -D and --limit values go after the -c ones in the service
+            # a NAME alone takes the value of the environment
+            return next((e.partition("=")[2] if "=" in e else str(v.get(name) or "")
+                         for e in reversed(extra + passed) if e.partition("=")[0] == name), sourced.get(name, ""))
+
+        # as grafana_callback_path in network-lib.sh: the callback carries the
+        # path of the root URL only when Grafana serves from it
+        root = ""
+        if grafana_env("GF_SERVER_SERVE_FROM_SUB_PATH") in ("1", "t", "T", "true", "True", "TRUE"):
+            root = grafana_env("GF_SERVER_ROOT_URL").rstrip("/")
+            if "://" in root:
+                root = "".join(root.partition("://")[2].partition("/")[1:])
         svc = service("agrafrender", "grafanarender",
                       "docker.io/grafana/grafana-image-renderer:" + v["GRAFANA_RENDERER_VERSION"],
                       ports=ports((8081, 8081)), command=["server"])

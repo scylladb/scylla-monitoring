@@ -135,3 +135,25 @@ grafana_container_name() {
 		echo "agraf-$1"
 	fi
 }
+
+# The path the Grafana renderer adds to its callback URL: the path of Grafana's
+# root URL when Grafana serves from it (GF_SERVER_SERVE_FROM_SUB_PATH), empty
+# otherwise. A proxy that removes the path before Grafana sees a request leaves
+# Grafana serving from /, and so does the page Grafana hands the renderer.
+# Usage: grafana_callback_path <GF_SERVER_ROOT_URL> <GF_SERVER_SERVE_FROM_SUB_PATH>
+grafana_callback_path() {
+	local path=${1%/}
+	case "$2" in
+	# what Grafana reads as true
+	1 | t | T | true | True | TRUE) ;;
+	*) return ;;
+	esac
+	case "$path" in
+	*://*/*)
+		path=${path#*://}
+		path=/${path#*/}
+		;;
+	*://*) path="" ;;
+	esac
+	echo "$path"
+}
