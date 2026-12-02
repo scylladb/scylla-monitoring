@@ -246,6 +246,11 @@ so a drop-in can set its arguments:
 
 With ``tls.enabled``, traefik serves the stack on ``tls.listen_ip`` with mutual TLS.
 Set ``stack.bind_address`` to ``127.0.0.1`` as well, so traefik is the only way in.
+Image rendering (sharing a panel or exporting a dashboard as an image) works in this setup, with ``start-all.sh`` and with
+Docker Compose: Grafana and its renderer reach each other by container name on the stack's network, not through traefik
+or the published ports. With ``grafana.root_url`` set to a path, or a URL with one, the renderer's callback URL carries
+the path only when Grafana serves from it (``GF_SERVER_SERVE_FROM_SUB_PATH=true``); when a proxy removes the path before
+the request reaches Grafana, leave that setting off.
 When the stack restarts, traefik starts at the same time as the other containers.
 With ``stack.quick_startup``, ``start-traefik.sh --quick-startup`` does not wait until traefik routes a request;
 the watcher's health check waits for traefik's ping endpoint with the other components instead.
