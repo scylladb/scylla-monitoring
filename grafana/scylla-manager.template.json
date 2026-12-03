@@ -55,12 +55,14 @@
                 "variables": [
                     {
                         "class": "query_variable_all",
+                        "spec/description": "Show only the nodes of the selected data centers.",
                         "spec/name": "dc",
                         "spec/label": "DC",
                         "spec/query/spec/__legacyStringValue": "label_values({__name__=~\"scylla_manager_healthcheck_(cql|rest|alternator)_status\", exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\"}, dc)"
                     },
                     {
                         "class": "query_variable_all",
+                        "spec/description": "Show only the selected nodes.",
                         "spec/name": "host",
                         "spec/label": "Host",
                         "spec/query/spec/__legacyStringValue": "label_values({__name__=~\"scylla_manager_healthcheck_(cql|rest|alternator)_status\", exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\", dc=~\"$dc\"}, host)"
@@ -240,6 +242,7 @@
                 "variables": [
                     {
                         "class": "manager_task_variable",
+                        "spec/description": "Show only the selected repair tasks. The list holds the scheduled tasks and the ad-hoc tasks that ran in the selected time range.",
                         "spec/name": "repair_task",
                         "spec/label": "Repair task",
                         "spec/query/spec/__legacyStringValue": "query_result(scylla_manager_scheduler_task_properties{exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\", type=~\"repair|tablet_repair\", cron!=\"ad-hoc\"} or (scylla_manager_scheduler_task_properties{exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\", type=~\"repair|tablet_repair\", cron=\"ad-hoc\"} and on(task) ((scylla_manager_scheduler_task_run_start_seconds{exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\"} >= time() - $__range_s) or max_over_time((scylla_manager_scheduler_task_state{exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\"} == 1)[$__range:]))))"
@@ -326,6 +329,7 @@
                 "variables": [
                     {
                         "class": "manager_task_variable",
+                        "spec/description": "Show only the selected backup tasks. The list holds the scheduled tasks and the ad-hoc tasks that ran in the selected time range.",
                         "spec/name": "backup_task",
                         "spec/label": "Backup task",
                         "spec/query/spec/__legacyStringValue": "query_result(scylla_manager_scheduler_task_properties{exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\", type=\"backup\", cron!=\"ad-hoc\"} or (scylla_manager_scheduler_task_properties{exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\", type=\"backup\", cron=\"ad-hoc\"} and on(task) ((scylla_manager_scheduler_task_run_start_seconds{exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\"} >= time() - $__range_s) or max_over_time((scylla_manager_scheduler_task_state{exported_cluster=~\"$sm_cluster\", cluster=\"$cluster\"} == 1)[$__range:]))))"
@@ -447,6 +451,7 @@
                     "multi": false,
                     "includeAll": false,
                     "allowCustomValue": true,
+                    "description": "The cluster to show, by its name in Scylla Manager.",
                     "name": "cluster_name",
                     "label": "cluster"
                 }
