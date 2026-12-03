@@ -71,6 +71,12 @@ How Grafana Configuration_ work. For example to enable the new navigation, you a
 
 .. _Configuration: https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/#override-configuration-with-environment-variables
 
+When Grafana is behind a proxy under a path, set ``-c GF_SERVER_ROOT_URL=/the/path`` (or the full URL). The Grafana renderer
+calls Grafana back directly, not through the proxy. Its callback URL carries that path only with
+``-c GF_SERVER_SERVE_FROM_SUB_PATH=true``, when Grafana itself serves from the path; without it the proxy removes the path
+and Grafana serves from ``/``. ``-A`` changes none of this: on the stack's network Grafana and the renderer reach each
+other by container name, so image rendering works with ``-A 127.0.0.1`` and neither port is reachable from outside the host.
+
 
 **-g Grafana port** Override the default Grafana port. This is done using port mapping. Note that port mapping does not work when using the host network.
 

@@ -398,6 +398,39 @@ for __gf in $(compgen -v GF_); do
 	esac
 done
 GRAFANA_ENV_COMMAND=("${GF_FROM_ENV[@]}" "${GRAFANA_ENV_COMMAND[@]}")
+# Prints the value Grafana gets for a variable: the last one on the docker run
+# line, where the -D and --limit grafana values come before the -c ones, else
+# env.sh's, or the environment's, when it goes to Grafana by name. It reads
+# the same -e and --env forms as env_set.
+grafana_env_value() {
+	local name="$1" value="" prev="" w e
+	# shellcheck disable=SC2086
+	for w in $DOCKER_PARAM ${DOCKER_LIMITS["grafana"]} "${GRAFANA_ENV_COMMAND[@]}"; do
+		# both forms are tried for every word, as in env_set: a whole
+		# -eNAME=true ends in e too, and takes no value after it
+		e=""
+		case "$w" in
+		--env=*) e="${w#--env=}" ;;
+		-e?* | -[!-]*e?*)
+			e="${w#-*e}"
+			e="${e#=}"
+			;;
+		esac
+		case "$prev" in
+		-e | -[!-]*e | --env)
+			case "$w" in
+			"$name" | "$name"=*) e="$w" ;;
+			esac
+			;;
+		esac
+		case "$e" in
+		"$name") value="${!name}" ;;
+		"$name"=*) value="${e#*=}" ;;
+		esac
+		prev="$w"
+	done
+	echo "$value"
+}
 # this script's defaults, for what nothing above sets
 if [[ $DEFAULT_THEME != "" ]] && ! env_set GF_USERS_DEFAULT_THEME; then
 	GRAFANA_ENV_COMMAND+=(-e "GF_USERS_DEFAULT_THEME=$DEFAULT_THEME")
@@ -483,24 +516,9 @@ if [ ! -z $RUN_RENDERER ]; then
 		# without rendering instead, and say so.
 		echo "Error: the Grafana renderer failed to start, starting Grafana without rendering support"
 	else
-		# Extract GF_SERVER_ROOT_URL if set to include in callback URL
-		# This ensures the renderer accesses Grafana at the same path the JavaScript expects
-		SERVER_ROOT_PATH=""
-		# a -c value, else env.sh's when it goes to Grafana, by name
-		SERVER_ROOT_URL_VALUE=""
-		if [[ " ${GF_FROM_ENV[*]} " == *" GF_SERVER_ROOT_URL "* ]]; then
-			SERVER_ROOT_URL_VALUE="$GF_SERVER_ROOT_URL"
-		fi
-		if [[ " ${GRAFANA_ENV_COMMAND[@]} " =~ " -e GF_SERVER_ROOT_URL="([^[:space:]]+) ]]; then
-			SERVER_ROOT_URL_VALUE="${BASH_REMATCH[1]}"
-		fi
-		if [ -n "$SERVER_ROOT_URL_VALUE" ]; then
-			# Only use as path if it doesn't start with http:// or https://
-			if [[ ! $SERVER_ROOT_URL_VALUE =~ ^https?:// ]]; then
-				# Extract path from URL (remove trailing slash if present)
-				SERVER_ROOT_PATH="${SERVER_ROOT_URL_VALUE%/}"
-			fi
-		fi
+		# The callback carries the path of the root URL only when Grafana serves
+		# from it; see grafana_callback_path.
+		SERVER_ROOT_PATH=$(grafana_callback_path "$(grafana_env_value GF_SERVER_ROOT_URL)" "$(grafana_env_value GF_SERVER_SERVE_FROM_SUB_PATH)")
 
 		GRAFANA_ENV_COMMAND+=(-e GF_RENDERING_SERVER_URL=http://$RENDERER_ADDRESS:8081/render -e GF_RENDERING_CALLBACK_URL=http://$GRAFANA_ADDRESS:$GRAFANA_CALLBACK_PORT$SERVER_ROOT_PATH/ -e "GF_RENDERING_RENDERER_TOKEN=$GRAFANA_RENDERER_TOKEN" )
 	fi
