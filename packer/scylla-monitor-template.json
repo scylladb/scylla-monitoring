@@ -103,6 +103,7 @@
 	    "sudo systemctl stop apt-daily.timer apt-daily-upgrade.timer || true",
 	    "sudo systemctl mask apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service || true",
 
+	    "echo 'DPkg::Lock::Timeout \"300\";' | sudo tee /etc/apt/apt.conf.d/99-lock-timeout >/dev/null",
 	    "echo 'Waiting for apt/dpkg locks...'",
 	    "while sudo fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || sudo fuser /var/lib/dpkg/lock >/dev/null 2>&1 || sudo fuser /var/lib/apt/lists/lock >/dev/null 2>&1 || sudo fuser /var/cache/apt/archives/lock >/dev/null 2>&1; do sleep 3; done",
 	    "sudo dpkg --configure -a || true"
