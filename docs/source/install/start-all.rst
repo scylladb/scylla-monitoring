@@ -56,9 +56,16 @@ If not used, each run of the containers will clear all of Grafana's information.
 
 **-M scylla-manager version** Each Scylla-Manager version has its own dashboard. By default, Grafana starts with the ``any`` dashboard, which serves every supported Scylla Manager version. The ``-M`` flag allows specifying a specific version.
 
-**--no-manager** Run the stack without Scylla Manager: no manager dashboards, and Prometheus scrapes neither Scylla Manager nor its agents, so no manager target file is needed.
-``-M none`` is the same, and ``NO_MANAGER=1`` in ``env.sh`` or the environment sets it as the default, which a ``-M`` on the command line overrides.
-``--no-manager`` takes precedence over ``-M``, and ``--no-manager``, ``-M none`` and ``NO_MANAGER=1`` take precedence over the manager version recorded with an ``--archive``.
+**--no-manager** Run the stack without Scylla Manager: no manager dashboards, and Prometheus scrapes neither Scylla Manager nor its agents.
+``NO_MANAGER=1`` in ``env.sh`` or the environment sets it as the default, which ``-M``, ``-N`` or ``-L`` on the command line overrides.
+``--no-manager`` takes precedence over ``-M``, ``-N`` and ``-L``, and ``--no-manager`` and ``NO_MANAGER=1`` take precedence over what was recorded with an ``--archive``.
+``-M none`` is a deprecated form of ``--no-manager``.
+
+The stack also starts without Scylla Manager when no Scylla Manager target file is found: no ``-N``, and
+neither ``prometheus/scylla_manager_servers.yml`` nor ``scylla_manager_servers.yml`` exists. A ``-M`` version
+without a target file is ignored with a warning. With ``--target-directory`` or ``-L`` the stack starts with
+Scylla Manager unless ``--no-manager`` is set, so a ``scylla_manager_servers.yml`` can be added to the target
+directory while the stack is running.
 
 **--p999** Record the 99.9th percentile latencies, in addition to the 99th. The rules are in ``prometheus/prom_rules_optional/p999.rules.yml``;
 they add one series for each 99th percentile series, so on a cluster with many tables they add to the Prometheus load.

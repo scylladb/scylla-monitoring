@@ -111,36 +111,73 @@ def test_every_option_handled():
 
 
 def test_no_manager():
-    """--no-manager, -M none and NO_MANAGER=1: no manager dashboards or scrapes; --no-manager wins
-    over -M in any order, and -M over NO_MANAGER."""
+    """--no-manager, its older form -M none, and NO_MANAGER=1: no manager dashboards or scrapes,
+    passed on as --no-manager and never as a manager version; --no-manager wins over -M in any
+    order, and -M, -N and -L over NO_MANAGER. Without a manager target file there is no manager."""
     def commands(argv, **environ):
         cmds = build(["-v", "2025.3"] + argv + TARGETS, **environ).commands
-        prom = next(c for c in cmds if c[0] == "./prometheus-config.sh")
-        managers = [c[c.index("-M") + 1] for c in cmds if c[0] == "./generate-dashboards.sh"]
-        return "--no-manager" in prom, managers
+        flags = {"--no-manager" in c for c in cmds if c[0] in ("./prometheus-config.sh", "./generate-dashboards.sh")}
+        assert len(flags) == 1 and "none" not in [w for c in cmds for w in c], cmds
+        return flags.pop(), {c[c.index("-M") + 1] for c in cmds if c[0] == "./generate-dashboards.sh"}
     for argv, environ in ((["--no-manager"], {}), (["-M", "none"], {}), ([], {"NO_MANAGER": "1"}),
+                          ([], {"MANAGER_VERSION": "none"}),
                           (["-M", "3.5", "--no-manager"], {}), (["--no-manager", "-M", "3.5"], {})):
-        no_manager, managers = commands(argv, **environ)
-        assert no_manager and managers and set(managers) == {"none"}, (argv, environ)
-    no_manager, managers = commands(["-M", "3.5"], NO_MANAGER="1")
-    assert not no_manager and set(managers) == {"3.5"}
+        assert commands(argv, **environ)[0], (argv, environ)
+    assert commands(["-M", "3.5"], NO_MANAGER="1") == (False, {"3.5"})
+    assert not commands(["-L", "10.0.0.1"], NO_MANAGER="1")[0]
+    # a -L from env.sh is not the command line
+    assert commands([], NO_MANAGER="1", CONSUL_ADDRESS="-L 10.0.0.1")[0]
     assert not commands([])[0]
-    # no manager or agent target files, not even a missing -N
-    mounts = lambda argv: [m for m in build(["-v", "2025.3", "-s", os.path.join(DATA, "scylla_servers.yml")] + argv)
-                           .compose["services"]["aprom"]["volumes"] if "/targets/" in m]
-    assert any(m.endswith("scylla_manager_servers.yml") for m in mounts([]))
-    without = mounts(["--no-manager", "-N", "/nonexistent/scylla_manager_servers.yml"])
-    assert [m.rsplit("/", 1)[1] for m in without] == ["scylla_servers.yml", "node_exporter_servers.yml"], without
-    # an archive keeps the manager version its scylla.txt recorded, unless
-    # --no-manager, -M none or NO_MANAGER=1
+    # with separate target files: no manager file, no manager; -M alone only warns
+    manager_file = os.path.join(DATA, "targets", "scylla_manager_servers.yml")
+    def files(argv, **environ):
+        stack = build(["-v", "2025.3", "-s", os.path.join(DATA, "scylla_servers.yml")] + argv, **environ)
+        return ([m.rsplit("/", 1)[1] for m in stack.compose["services"]["aprom"]["volumes"] if "/targets/" in m],
+                "--no-manager" in next(c for c in stack.commands if c[0] == "./prometheus-config.sh"),
+                [w for w in stack.warnings if "Scylla Manager" in w])
+    without = (["scylla_servers.yml", "node_exporter_servers.yml"], True)
+    # a checkout in use can hold a manager file in one of the default places
+    isfile = os.path.isfile
+    os.path.isfile = lambda path: isfile(path) and (path == manager_file or not path.endswith("scylla_manager_servers.yml"))
+    try:
+        assert files([]) == without + ([],)
+        names, no_manager, warnings = files(["-M", "3.5"])
+        assert (names, no_manager) == without and len(warnings) == 1 and "-M 3.5 is ignored" in warnings[0]
+    finally:
+        os.path.isfile = isfile
+    for argv, environ in ((["-N", manager_file], {}), (["-N", manager_file], {"NO_MANAGER": "1"})):
+        names, no_manager, _ = files(argv, **environ)
+        assert "scylla_manager_servers.yml" in names and "scylla_manager_agents.yml" in names and not no_manager
+    # not even a missing -N, which is an error with a manager
+    assert files(["--no-manager", "-N", "/nonexistent/scylla_manager_servers.yml"])[:2] == without
+    try:
+        files(["-N", "/nonexistent/scylla_manager_servers.yml"])
+        assert False
+    except smc.ConfigError:
+        pass
+    # an archive keeps the manager its scylla.txt recorded, unless --no-manager,
+    # -M none or NO_MANAGER=1; one recorded without a manager stays without,
+    # in the NO_MANAGER field or as the older version none
     with tempfile.TemporaryDirectory() as tmp:
-        with open(os.path.join(tmp, "scylla.txt"), "w") as f:
-            f.write('VERSIONS="2025.3"\nMANAGER_VERSION="3.5"\n')
-        for argv, manager, env in (([], "3.5", {}), (["--no-manager"], "none", {}), (["-M", "none"], "none", {}),
-                                   ([], "none", {"NO_MANAGER": "1"})):
-            cmds = build(["--archive", tmp] + argv + TARGETS, **env).commands
-            assert ("--no-manager" in next(c for c in cmds if c[0] == "./prometheus-config.sh")) == (manager == "none")
-            assert {c[c.index("-M") + 1] for c in cmds if c[0] == "./generate-dashboards.sh"} == {manager}, argv
+        def archive(text, argv, **env):
+            with open(os.path.join(tmp, "scylla.txt"), "w") as f:
+                f.write('VERSIONS="2025.3"\n' + text)
+            cmds = build(["--archive", tmp] + argv, **env).commands
+            flags = {"--no-manager" in c for c in cmds if c[0] in ("./prometheus-config.sh", "./generate-dashboards.sh")}
+            assert len(flags) == 1 and "none" not in [w for c in cmds for w in c], cmds
+            return flags.pop(), {c[c.index("-M") + 1] for c in cmds if c[0] == "./generate-dashboards.sh"}
+        assert archive('MANAGER_VERSION="3.5"\n', []) == (False, {"3.5"})
+        for argv, env in ((["--no-manager"], {}), (["-M", "none"], {}), ([], {"NO_MANAGER": "1"})):
+            assert archive('MANAGER_VERSION="3.5"\n', argv, **env) == (True, {"3.5"}), (argv, env)
+        assert archive('MANAGER_VERSION="3.5"\nNO_MANAGER="1"\n', ["-M", "3.6"]) == (True, {"3.5"})
+        assert archive('MANAGER_VERSION="none"\nNO_MANAGER="1"\n', ["-M", "3.6"]) == (True, {"3.6"})
+        assert archive('MANAGER_VERSION="none"\n', ["-M", "3.6"]) == (True, {"3.6"})
+    # scylla.txt records it as its own field, and still as the version none
+    # for the readers that only know MANAGER_VERSION
+    with tempfile.TemporaryDirectory() as tmp:
+        recorded = lambda argv: build(["-v", "2025.3", "-M", "3.5", "-d", tmp] + argv + TARGETS).scylla_txt[1]
+        assert 'NO_MANAGER="1"' not in recorded([]) and 'MANAGER_VERSION="3.5"' in recorded([])
+        assert 'NO_MANAGER="1"' in recorded(["--no-manager"]) and 'MANAGER_VERSION="none"' in recorded(["--no-manager"])
 
 
 def test_p999():

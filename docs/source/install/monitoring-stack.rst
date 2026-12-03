@@ -271,7 +271,10 @@ The ``genconfig.py`` script can also use ``nodetool status`` to generate the ser
 2. Connect to `Scylla Manager`_ by creating ``prometheus/scylla_manager_servers.yml``
 If you are using Scylla Manager, you should set its IP and port in this file.
 
-You must add a scylla_manager_servers.yml file even if you are not using the manager.
+If you are not using Scylla Manager, do not create the file. When neither ``prometheus/scylla_manager_servers.yml``
+nor ``scylla_manager_servers.yml`` in the Scylla Monitoring Stack directory exists, and no file is set with ``-N``,
+the Scylla Monitoring Stack starts without the Scylla Manager dashboard and Prometheus does not scrape Scylla Manager
+or its agents. With ``--target-directory`` or ``-L`` a missing file does not turn Scylla Manager off, use ``--no-manager`` there.
 You can look at: ``prometheus/scylla_manager_servers.example.yml`` for an example.
 
 ..  _`Scylla Manager`: https://scylladb.github.io/scylla-manager/
@@ -388,7 +391,7 @@ Stop
 Start a Specific Scylla Monitoring Stack Version
 .................................................
 
-By default, start-all.sh will start with the ``any`` dashboards, which serve every supported Scylla version, and the ``any`` Scylla Manager dashboard, which serves every supported Scylla Manager version.
+By default, start-all.sh will start with the ``any`` dashboards, which serve every supported Scylla version, and, when the stack runs with Scylla Manager, the ``any`` Scylla Manager dashboard, which serves every supported Scylla Manager version.
 
 You can specify specific scylla version with the ``-v`` flag and Scylla Manager version with ``-M`` flag.
 
