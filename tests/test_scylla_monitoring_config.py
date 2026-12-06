@@ -203,14 +203,14 @@ def test_manager_agent_targets():
 def test_start_all_values():
     """Values a writer sends as start-all.sh flags today reach start-all.sh unchanged."""
     cfg = example()
-    cfg["stack"]["manager_version"] = "none"
+    cfg["stack"]["manager_version"] = "3.5"
     cfg["storage"] = {"prometheus_dir": "/data/prometheus", "alertmanager_dir": "/data/alertmanager",
                       "loki_dir": "/data/loki", "retention_days": 30}
     cfg["cluster"] = "#1234"
     with tempfile.TemporaryDirectory() as tmp:
         smc.load(write_config(tmp, cfg))
     argv, _ = smc.normalize(cfg, DIRS)
-    assert values(argv, "-M") == ["none"]
+    assert values(argv, "-M") == ["3.5"]
     assert values(argv, "-d") == ["/data/prometheus"] and values(argv, "-f") == ["/data/alertmanager"]
     assert "-G" not in argv and values(argv, "-k") == ["/data/loki"]
     assert "--storage.tsdb.retention.time=30d" in values(argv, "-b")
@@ -276,14 +276,24 @@ def test_validate_prometheus_config():
 
 
 def test_no_manager():
-    """manager_version none and --no-manager reach start-all.sh as -M none; Prometheus
-    then scrapes neither the manager nor its agents, and no manager dashboards load."""
+    """No targets.manager, --no-manager and its older form manager_version none reach
+    start-all.sh as --no-manager; Prometheus then scrapes neither the manager nor its
+    agents, and no manager dashboards load."""
+    assert "--no-manager" not in smc.normalize(example(), DIRS)[0]
     cfg = example()
     cfg["stack"]["manager_version"] = "none"
+    for argv in (smc.normalize(cfg, DIRS)[0], with_extra("--no-manager")[0], with_extra("-M none")[0]):
+        assert argv.count("--no-manager") == 1 and "none" not in argv, argv
+        assert "--no-manager" in smc.prometheus_config_cmd(argv)
+    cfg = example()
+    del cfg["targets"]["manager"]
     argv, _ = smc.normalize(cfg, DIRS)
-    assert values(argv, "-M") == ["none"] and "--no-manager" in smc.prometheus_config_cmd(argv)
-    argv, _ = with_extra("--no-manager")
-    assert values(argv, "-M") == ["none"] and "--no-manager" not in argv
+    assert argv.count("--no-manager") == 1
+    # adding or removing targets.manager restarts the stack, its content does not
+    assert smc.plan(example(), cfg) == {smc.RESTART} == smc.plan(cfg, example())
+    changed = example()
+    changed["targets"]["manager"] = [{"targets": ["10.9.9.9:5090"]}]
+    assert smc.RESTART not in smc.plan(example(), changed)
     # no manager or agent target files reach the live target directory
     with tempfile.TemporaryDirectory() as tmp:
         host = FakeHost()
@@ -300,10 +310,13 @@ def test_no_manager():
         without = jobs(render_and_check(os.path.join(tmp, "without"), argv))
         assert not {"manager_agent", "scylla_manager"} & without and {"scylla", "node_exporter"} <= without
         # generate-dashboards.sh -t writes the dashboard loaders only
-        for manager, loaders in (("3.5", ["load.2025.3.yaml", "load.manager_3.yaml"]), ("none", ["load.2025.3.yaml"])):
+        with_manager, no_manager = ["load.2025.3.yaml", "load.manager_3.yaml"], ["load.2025.3.yaml"]
+        for flags, loaders in ((["-M", "3.5"], with_manager), (["-M", "none"], no_manager),
+                               (["-M", "3.5", "--no-manager"], no_manager), (["--no-manager", "-M", "3.5"], no_manager)):
+            manager = "-".join(flags)
             out = os.path.join(tmp, "dashboards-" + manager)
             os.makedirs(out)
-            subprocess.run(["./generate-dashboards.sh", "-t", "-v", "2025.3", "-M", manager, "-B", out],
+            subprocess.run(["./generate-dashboards.sh", "-t", "-v", "2025.3"] + flags + ["-B", out],
                            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             assert sorted(os.listdir(out)) == loaders, (manager, os.listdir(out))
 

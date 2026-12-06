@@ -88,6 +88,9 @@ for arg; do
 		--auth)
 			GRAFANA_AUTH=true
 			;;
+		--no-manager)
+			NO_MANAGER_CMD="--no-manager"
+			;;
 		--disable-anonymous)
 			GRAFANA_AUTH_ANONYMOUS=false
 			;;
@@ -156,7 +159,7 @@ for arg; do
 		unset LIMIT
 	fi
 done
-usage="$(basename "$0") [-h] [-v comma separated versions ] [-g grafana port ] [-G path to external dir] [-n grafana container name ] [-p ip:port address of prometheus ] [-j additional dashboard to load to Grafana, multiple params are supported] [-c grafana environment variable, multiple params are supported] [-x http_proxy_host:port] [-m alert_manager address] [-a admin password] [ -M scylla-manager version ] [-D encapsulate docker param] [-Q Grafana anonymous role (Admin/Editor/Viewer)] [--allow-embedding] [--disable-embedding] [-S start with a system specific dashboard set] [-P ldap_config_file] [--grafana-render-token token] [--grafana-render-token-to-file path] -- loads the prometheus datasource and the Scylla dashboards into an existing grafana installation"
+usage="$(basename "$0") [-h] [-v comma separated versions ] [--no-manager no Scylla Manager dashboards] [-g grafana port ] [-G path to external dir] [-n grafana container name ] [-p ip:port address of prometheus ] [-j additional dashboard to load to Grafana, multiple params are supported] [-c grafana environment variable, multiple params are supported] [-x http_proxy_host:port] [-m alert_manager address] [-a admin password] [ -M scylla-manager version ] [-D encapsulate docker param] [-Q Grafana anonymous role (Admin/Editor/Viewer)] [--allow-embedding] [--disable-embedding] [-S start with a system specific dashboard set] [-P ldap_config_file] [--grafana-render-token token] [--grafana-render-token-to-file path] -- loads the prometheus datasource and the Scylla dashboards into an existing grafana installation"
 if [ "$DOCKER_PARAM" != "" ]; then
 	DOCKER_PARAM_FROM_FILE="1"
 fi
@@ -443,7 +446,7 @@ fi
 for val in "${GRAFANA_DASHBOARD_ARRAY[@]}"; do
 	GRAFANA_DASHBOARD_COMMAND="$GRAFANA_DASHBOARD_COMMAND -j $val"
 done
-./generate-dashboards.sh $VECTOR_SEARCH -t $SPECIFIC_SOLUTION -v $VERSIONS -M $MANAGER_VERSION $STACK_CMD $GRAFANA_DASHBOARD_COMMAND
+./generate-dashboards.sh $VECTOR_SEARCH -t $SPECIFIC_SOLUTION -v $VERSIONS -M $MANAGER_VERSION $NO_MANAGER_CMD $STACK_CMD $GRAFANA_DASHBOARD_COMMAND
 ./grafana-datasource.sh $DATA_SOURCES $STACK_CMD $SCRAP_INTERVAL
 
 if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then

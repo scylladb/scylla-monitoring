@@ -39,6 +39,10 @@ The description of each field names the ``start-all.sh`` flag it replaces and it
 ``start-all.sh`` default: without ``tls`` no traefik runs, without ``systemd`` the host's units are left as they are,
 and without ``docker`` the host's Docker daemon is left as it is.
 
+Without ``targets.manager`` the stack runs without Scylla Manager (``--no-manager``): no manager dashboards,
+and Prometheus scrapes neither Scylla Manager nor its agents, so ``targets.manager_agent`` is not used.
+``stack.manager_version: none`` is a deprecated way to say the same.
+
 ``stack.extra_flags`` takes any other ``start-all.sh`` flag, in ``start-all.sh`` syntax. A flag there takes
 precedence over the same option derived from the rest of the file. The options the watcher sets from the file itself
 (the targets, rule and Alertmanager files, ``--target-directory``, ``--vector-search``, ``--vector-store``,
@@ -224,7 +228,7 @@ Change                                                     What runs
 ``stack``, ``storage``, ``prometheus``, other ``grafana``  the stack restarts
 ========================================================== ==================================================
 
-Adding or removing ``alert_rules``, ``alertmanager_config`` or ``targets.vector_search`` also restarts the stack.
+Adding or removing ``alert_rules``, ``alertmanager_config``, ``targets.vector_search`` or ``targets.manager`` also restarts the stack.
 
 Before it applies the changes, the watcher checks that every component takes connections on its port, the log collector, the
 Grafana renderer, the Thanos sidecar and query and traefik included when they run. When one refuses them, as when its container crashed, the stack restarts along with

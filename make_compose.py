@@ -265,8 +265,11 @@ def options(argv, v, paths):
     """start-all.sh's option handling, over the variables from env.sh."""
     o = {
         "versions": v.get("VERSIONS", ""),
-        # NO_MANAGER=1 is --no-manager; -M on the command line overrides it
-        "manager_version": "none" if v.get("NO_MANAGER") == "1" else v.get("MANAGER_VERSION", ""),
+        # NO_MANAGER=1 is --no-manager, unless -M, -N or -L is on the command
+        # line; MANAGER_VERSION="none" is its older form
+        "manager_version": v.get("MANAGER_VERSION", "") if v.get("MANAGER_VERSION") != "none" else "",
+        "no_manager_env": v.get("NO_MANAGER") == "1" or v.get("MANAGER_VERSION") == "none",
+        "manager_arg": False, "manager_version_arg": "",
         "data_dir": v.get("DATA_DIR", ""), "grafana_dir": "", "bind": v.get("BIND_ADDRESS", ""),
         "am_rules": "", "prom_rules": v.get("PROMETHEUS_RULES", ""),
         # start-all.sh keeps GRAFANA_PORT as its flag, "-g <port>"
@@ -307,6 +310,7 @@ def options(argv, v, paths):
     words += [{"-p": "-m"}.get(w, w) for w in shlex.split(v.get("ALERTMANAGER_PORT_CMD", ""))]
     loki_flags = {"-p": "--loki-port", "-t": "--promtail-port", "-T": "--promtail-binary-port"}
     words += [loki_flags.get(w, w) for w in shlex.split(v.get("LOKI_PORT_CMD", ""))]
+    env_words = len(words)
     for word in argv:
         if word == "--traefik":
             o["traefik"] = True
@@ -314,17 +318,20 @@ def options(argv, v, paths):
             o["up"] = True
         else:
             words.append(word)
+    # only the command line overrides NO_MANAGER=1, not a -L from env.sh
+    o["manager_arg"] = any(opt in ("-N", "-L") or (opt == "-M" and value != "none")
+                           for opt, value in parse_flags(words[env_words:], owned=(), what="make_compose.py"))
     for opt, value in parse_flags(words, owned=(), what="make_compose.py"):
-        # --no-manager wins over -M, whatever their order, as in start-all.sh
-        o["no_manager"] = o["no_manager"] or opt == "--no-manager"
+        # --no-manager, and its older form -M none, win over -M in any order
+        o["no_manager"] = o["no_manager"] or opt == "--no-manager" or (opt, value) == ("-M", "none")
         opt, value = CANONICAL.get(opt, (opt, value))
         if opt in ("-h", "--help"):
             print(USAGE)
             sys.exit(0)
         elif opt == "-v":
             o["versions"] = value
-        elif opt == "-M":
-            o["manager_version"] = value
+        elif opt == "-M" and value != "none":
+            o["manager_version"] = o["manager_version_arg"] = value
         elif opt == "-d":
             o["data_dir"] = value
         elif opt == "-G":
@@ -514,16 +521,17 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
         o["manager_version"] = v.get("MANAGER_DEFAULT_VERSION", {}).get(branch, "")
     if not o["versions"]:
         o["versions"] = default_version.get(branch, "")
-    # -M none and NO_MANAGER=1 are --no-manager, which an archive does not override
-    no_manager = o["no_manager"] or o["manager_version"] == "none"
+    # NO_MANAGER=1 from env.sh gives way to -M, -N or -L; an archive's scylla.txt
+    # can only turn Scylla Manager off, older ones with the version none
+    o["no_manager"] = o["no_manager"] or (o["no_manager_env"] and not o["manager_arg"])
     if o["archive"]:
         txt = read_scylla_txt(os.path.join(paths.abs(o["data_dir"]), "scylla.txt"))
         o["versions"] = txt.get("VERSIONS", o["versions"])
-        o["manager_version"] = txt.get("MANAGER_VERSION", o["manager_version"])
+        if txt.get("NO_MANAGER") == "1" or txt.get("MANAGER_VERSION") == "none":
+            o["no_manager"] = True
+        if txt.get("MANAGER_VERSION", "none") != "none":
+            o["manager_version"] = txt["MANAGER_VERSION"]
         o["alternator"] = o["alternator"] or txt.get("RUN_ALTERNATOR") == "1"
-    # --no-manager also wins over the version an archive's scylla.txt recorded
-    if no_manager:
-        o["manager_version"] = "none"
     if o["versions"] == "latest":
         if branch in ("", "master"):
             raise ConfigError("-v latest is not supported on the master branch, use a specific version")
@@ -689,18 +697,23 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
                          paths(node) + ":" + target + "node_exporter_servers.yml"]
         if o["vector_search"]:
             target_mounts.append(paths(o["vector_search"]) + ":" + target + "vector_search_servers.yml")
-        # without Scylla Manager, Prometheus has no manager or agent targets
-        if o["manager_version"] != "none":
+        # No Scylla Manager target file is no Scylla Manager, and then
+        # Prometheus has no manager or agent targets
+        managers = o["manager_files"] or ["prometheus/scylla_manager_servers.yml", "scylla_manager_servers.yml"]
+        found = [f for f in managers if os.path.isfile(paths.abs(f))]
+        if not o["no_manager"] and not found:
+            if o["manager_files"]:
+                raise ConfigError("Scylla-Manager target file '%s' does not exist, you can use "
+                                  "prometheus/scylla_manager_servers.example.yml as an example." % managers[0])
+            o["no_manager"] = True
+            if o["manager_version_arg"]:
+                stack.warnings.append("-M %s is ignored: no Scylla Manager target file was found, starting without "
+                                      "Scylla Manager. Use -N to set the file." % o["manager_version_arg"])
+        if not o["no_manager"]:
             agents = o["manager_agents"]
             if not agents:
                 prom_targets.append("--no-manager-agent-file")
                 agents = scylla
-            managers = o["manager_files"] or ["prometheus/scylla_manager_servers.yml", "scylla_manager_servers.yml",
-                                              "prometheus/scylla_manager_servers.example.yml"]
-            found = [f for f in managers if os.path.isfile(paths.abs(f))]
-            if not found:
-                raise ConfigError("Scylla-Manager target file '%s' does not exist, you can use "
-                                  "prometheus/scylla_manager_servers.example.yml as an example." % managers[0])
             target_mounts.insert(1, paths(found[0]) + ":" + target + "scylla_manager_servers.yml")
             target_mounts.append(paths(agents) + ":" + target + "scylla_manager_agents.yml")
     elif o["vector_search"] and o["vector_search"] != "vector_search_servers.yml":
@@ -709,7 +722,7 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
     if o["target_directory"]:
         target_mounts = [paths(o["target_directory"], slash=True) + ":" + target + ":z"]
         manager_files = ("scylla_manager_agents.yml", "scylla_manager_servers.yml") \
-            if o["manager_version"] != "none" else ()
+            if not o["no_manager"] else ()
         for f in ("scylla_servers.yml", "node_exporter_servers.yml") + manager_files:
             if not os.path.isfile(os.path.join(paths.abs(o["target_directory"]), f)):
                 stack.warnings.append("Using %s for Prometheus target directory, %s is missing"
@@ -780,7 +793,7 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
     cmd += prom_targets
     if o["vector_search"]:
         cmd.append("--vector-search")
-    if o["manager_version"] == "none":
+    if o["no_manager"]:
         cmd.append("--no-manager")
     if o["cluster_label"] is not None:
         cmd += ["--cluster-label", o["cluster_label"]]
@@ -790,8 +803,11 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
                             ["LAST_COMMAND_LINE=" + shlex.quote(" ".join(
                                 "***" if prev in SECRET_FLAGS else w for prev, w in zip([None] + argv, argv))),
                              'VERSIONS="%s"' % o["versions"],
-                             'MANAGER_VERSION="%s"' % o["manager_version"], 'MONITORING_VERSION="%s"' % current,
+                             # none next to NO_MANAGER, for the readers that only know MANAGER_VERSION
+                             'MANAGER_VERSION="%s"' % ("none" if o["no_manager"] else o["manager_version"]),
+                             'MONITORING_VERSION="%s"' % current,
                              'PROMETHEUS_VERSION="%s"' % v["PROMETHEUS_VERSION"]]
+                            + (['NO_MANAGER="1"'] if o["no_manager"] else [])
                             + (["RUN_ALTERNATOR=1"] if o["alternator"] else []))
 
     # Thanos sidecar and query
@@ -961,16 +977,17 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
         stack.warnings.append("--support-dashboard: set the support folder permissions in Grafana by hand")
 
     # Dashboards and datasources, as start-all.sh and start-grafana.sh make them
+    no_manager = ["--no-manager"] if o["no_manager"] else []
     if current == "master":
         cmd = ["./generate-dashboards.sh", "-v", o["versions"]]
         cmd += ["-F", "-R", "0"] if o["archive"] else []
-        cmd += ["-M", o["manager_version"]] + (["-s", stack_id] if stack_id else [])
+        cmd += ["-M", o["manager_version"]] + no_manager + (["-s", stack_id] if stack_id else [])
         cmd += ["--support-dashboard"] if support and not o["archive"] else []
         cmd += ["--vector-search"] if o["vector_search"] else []
         stack.commands.append(cmd)
     cmd = ["./generate-dashboards.sh"] + (["--vector-search"] if o["vector_search"] else []) + ["-t"]
     cmd += ["-S", o["solution"]] if o["solution"] else []
-    cmd += ["-v", o["versions"], "-M", o["manager_version"]] + (["-s", stack_id] if stack_id else [])
+    cmd += ["-v", o["versions"], "-M", o["manager_version"]] + no_manager + (["-s", stack_id] if stack_id else [])
     cmd += ["--clear"] if o["clear"] else []
     cmd += ["--support-dashboard"] if support else []
     for dashboard in o["dashboards"]:

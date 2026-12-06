@@ -11,7 +11,7 @@ if [ -f env.sh ]; then
 	. env.sh
 fi
 . network-lib.sh
-# only --no-manager; start-all.sh resolves NO_MANAGER=1 against its -M
+# only --no-manager; start-all.sh resolves NO_MANAGER=1 against its command line
 NO_MANAGER=""
 DOCKER_PARAM_FROM_FILE=""
 if [ "$DOCKER_PARAM" != "" ]; then

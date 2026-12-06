@@ -39,12 +39,15 @@ for arg; do
         --vector-search)
             VECTOR_SEARCH="1"
             ;;
+        --no-manager)
+            SKIP_MANAGER="1"
+            ;;
         *)
             set -- "$@" "$arg"
             ;;
         esac
 done
-usage="$(basename "$0") [-h] [-v comma separated versions ]  [-D] [-j additional dashboard to load to Grafana, multiple params are supported] [-M scylla-manager version ] [-t] [-F force update] [-S start with a system specific dashboard set] -- Generates the grafana dashboards and their load files"
+usage="$(basename "$0") [-h] [-v comma separated versions ]  [-D] [-j additional dashboard to load to Grafana, multiple params are supported] [-M scylla-manager version ] [--no-manager no Scylla Manager dashboards] [-t] [-F force update] [-S start with a system specific dashboard set] -- Generates the grafana dashboards and their load files"
 BASE_DASHBOARD_DIR="grafana/provisioning/dashboards"
 while getopts ':htDv:j:M:S:B:P:s:R:F' option; do
 	case "$option" in
@@ -60,8 +63,13 @@ while getopts ':htDv:j:M:S:B:P:s:R:F' option; do
 		FORMAT_COMAND="$FORMAT_COMAND -v $OPTARG"
 		;;
 	M)
-		MANAGER_VERSION=$OPTARG
-		FORMAT_COMAND="$FORMAT_COMAND -M $OPTARG"
+		# -M none is --no-manager
+		if [ "$OPTARG" = "none" ]; then
+			SKIP_MANAGER="1"
+		else
+			MANAGER_VERSION=$OPTARG
+			FORMAT_COMAND="$FORMAT_COMAND -M $OPTARG"
+		fi
 		;;
 	F)
 		FORCEUPDATE="1"
@@ -180,11 +188,13 @@ for v in $VERSIONS; do
 done
 
 IFS=','
+# without Scylla Manager, no manager dashboards; env.sh can still say it
+# with the version none
+if [ "$SKIP_MANAGER" = "1" ] || [ "$MANAGER_VERSION" = "none" ]; then
+	MANAGER_VERSION=""
+	FORMAT_COMAND="$FORMAT_COMAND --no-manager"
+fi
 for oring_v in $MANAGER_VERSION; do
-	# none: no Scylla Manager, so no manager dashboards
-	if [ "$oring_v" = "none" ]; then
-		continue
-	fi
 	if [ -e grafana/scylla-manager.template.json ]; then
 	    v=$(echo $oring_v | cut -d'.' -f1)
 		VERDIR="grafana/build/manager_$v"

@@ -89,9 +89,8 @@ WATCHER_OWNED = {"-s", "-n", "-N", "-R", "-r", "--manager-agents", "--servers",
                  "--archive", "--compose", "-h", "--help"}
 
 # Options written another way: --no-loki is --log-collector none, and
-# --no-manager is -M none.
-CANONICAL = {"--no-loki": ("--log-collector", "none"), "--no-log-collector": ("--log-collector", "none"),
-             "--no-manager": ("-M", "none")}
+# -M none is --no-manager.
+CANONICAL = {"--no-loki": ("--log-collector", "none"), "--no-log-collector": ("--log-collector", "none")}
 
 # Options whose value is a secret go to the start scripts in the environment.
 SECRET_OPTIONS = {"-a": "GRAFANA_ADMIN_PASSWORD"}
@@ -291,6 +290,9 @@ def derive(cfg, dirs):
     if "cluster" in cfg:
         opts.append(("--cluster-label", cfg["cluster"]))
     opts.append(("--target-directory", os.path.join(dirs.live, "targets")))
+    # no targets.manager is no Scylla Manager
+    if "manager" not in cfg["targets"]:
+        opts.append(("--no-manager", None))
     if "vector_search" in cfg["targets"]:
         opts.append(("--vector-search", "vector_search_servers.yml"))
     if "alert_rules" in cfg:
@@ -322,6 +324,8 @@ def normalize(cfg, dirs):
             env[SECRET_OPTIONS[opt]] = value
             continue
         opt, value = CANONICAL.get(opt, (opt, value))
+        if (opt, value) == ("-M", "none"):
+            opt, value = "--no-manager", None
         if value is None:
             merged[(opt,)] = (opt, None)
             continue
@@ -359,7 +363,6 @@ def render(cfg, staging, no_manager=False):
     if not no_manager:
         files["targets/scylla_manager_agents.yml"] = \
             dump_yaml(targets["manager_agent"]) if "manager_agent" in targets else scylla
-        # An empty list, so Prometheus has a file to read without targets.manager.
         files["targets/scylla_manager_servers.yml"] = dump_yaml(targets.get("manager", []))
     if "vector_search" in targets:
         files["targets/vector_search_servers.yml"] = dump_yaml(targets["vector_search"])
@@ -434,11 +437,9 @@ def prometheus_config_cmd(argv):
         for value in option_values(argv, opt):
             cmd += [to, value]
     for flag in ("--no-cas", "--no-cdc", "--no-cas-cdc", "--native-histogram", "--vector-search",
-                 "--no-alertmanager"):
+                 "--no-alertmanager", "--no-manager"):
         if flag in argv:
             cmd.append(flag)
-    if option(argv, "-M") == "none":
-        cmd.append("--no-manager")
     if "-l" in argv:
         cmd += ["-D", "--net=host"]
     return cmd
@@ -603,7 +604,7 @@ def prepare(args, dirs, path, run=subprocess.run, stack=None, applying=None):
         build = os.path.dirname(dirs.staging)
         os.makedirs(build, exist_ok=True)
         os.chmod(build, 0o700)
-        render(cfg, dirs.staging, option(argv, "-M") == "none")
+        render(cfg, dirs.staging, "--no-manager" in argv)
         cmd = environ = None
         if stack is not None and stack.compose:
             try:
@@ -681,6 +682,7 @@ ACTIONS = {
     "cluster": ["render_prometheus_config", "reload_prometheus"],
     "targets": [],
     "targets.vector_search": [],
+    "targets.manager": [],
     "alert_rules": ["reload_prometheus"],
     "alertmanager_config": ["reload_alertmanager"],
     "prometheus": [RESTART],
@@ -707,9 +709,10 @@ ACTIONS = {
     "docker": ["docker_proxy", RESTART],
 }
 # Adding or removing these changes start-all.sh's arguments (-R, -r, and
-# --vector-search, which changes prometheus.yml and the dashboards), so it
-# restarts the stack; a change of their content is the action above.
-PRESENCE = {"alert_rules", "alertmanager_config", "targets.vector_search"}
+# --vector-search and --no-manager, which change prometheus.yml and the
+# dashboards), so it restarts the stack; a change of their content is the
+# action above.
+PRESENCE = {"alert_rules", "alertmanager_config", "targets.vector_search", "targets.manager"}
 # The actions a stack restart already covers.
 COVERED_BY_RESTART = {"render_prometheus_config", "reload_prometheus", "reload_alertmanager",
                       "grafana_datasource", "reload_traefik", "start_traefik"}

@@ -64,9 +64,11 @@ if [ -z ${DEFAULT_VERSION[$CURRENT_VERSION]} ]; then
 	BRANCH_VERSION=$(echo $CURRENT_VERSION | cut -d'.' -f1,2)
 fi
 
-# NO_MANAGER=1 in env.sh or the environment is --no-manager; -M overrides it
-if [ "$NO_MANAGER" = "1" ]; then
-	MANAGER_VERSION="none"
+# NO_MANAGER=1 in env.sh or the environment is --no-manager, unless -M, -N or
+# -L is on the command line; MANAGER_VERSION="none" is its older form
+if [ "$MANAGER_VERSION" = "none" ]; then
+	NO_MANAGER=1
+	MANAGER_VERSION=""
 fi
 if [ -z "$MANAGER_VERSION" ]; then
 	MANAGER_VERSION=${MANAGER_DEFAULT_VERSION[$BRANCH_VERSION]}
@@ -127,7 +129,8 @@ Options:
   -p prometheus port             - Override the default Prometheus port.
   -a admin password              - Set Grafana's Admin password.
   -m alertmanager port           - Override the default Prometheus port.
-  -M scylla-manager version      - Override the default Scylla Manager version to use; none is --no-manager.
+  -M scylla-manager version      - Override the default Scylla Manager version to use.
+                                   -M none is a deprecated form of --no-manager.
   -D docker param                - Encapsulate docker param, the parameter will be used by all containers.
   -r alert-manager-config        - Override the default alert-manager configuration file, or a directory holding config.yml.
   -f path/to/alertmanager/data   - If set, the alertmanager would store its data in the given directory.
@@ -147,8 +150,9 @@ Options:
   --no-loki                      - [Deprecated] see --no-log-collector
   --no-alertmanager              - If set, do not run the Alertmanager.
   --no-manager                   - If set, there is no Scylla Manager: no manager dashboards, and Prometheus
-                                   scrapes neither the manager nor its agents. Same as -M none.
+                                   scrapes neither the manager nor its agents.
                                    Can also be set with NO_MANAGER=1 in env.sh/environment.
+                                   It is also the case when no Scylla Manager target file is found.
   --p999                         - If set, Prometheus also records the 99.9th percentile latencies
                                    (prometheus/prom_rules_optional/p999.rules.yml).
                                    Can also be set with P999=1 in env.sh/environment.
@@ -218,7 +222,8 @@ if [ -z "$SCYLLA_TARGET_FILES" ]; then
 	SCYLLA_TARGET_FILES=($PWD/prometheus/scylla_servers.yml $PWD/scylla_servers.yml)
 fi
 if [ -z "$SCYLLA_MANGER_TARGET_FILES" ]; then
-	SCYLLA_MANGER_TARGET_FILES=($PWD/prometheus/scylla_manager_servers.yml $PWD/scylla_manager_servers.yml $PWD/prometheus/scylla_manager_servers.example.yml)
+	SCYLLA_MANGER_TARGET_FILES=($PWD/prometheus/scylla_manager_servers.yml $PWD/scylla_manager_servers.yml)
+	MANAGER_FILE_DEFAULT=1
 fi
 if [ -z "$GRAFANA_ADMIN_PASSWORD" ]; then
 	GRAFANA_ADMIN_PASSWORD=""
@@ -296,6 +301,8 @@ LIMITS=""
 VOLUMES=""
 PARAMS=""
 NO_MANAGER_ARG=""
+MANAGER_ARG=""
+MANAGER_VERSION_ARG=""
 for arg; do
 	if [ "$arg" = "--compose" ]; then
 		log INFO "Using compose"
@@ -609,7 +616,14 @@ while getopts ':hleEd:g:p:v:s:n:a:c:j:b:m:r:R:M:G:D:L:N:C:Q:A:f:P:S:T:k:' option
 		log WARNING "-e is deprecated and ignored, it will be removed in a future release."
 		;;
 	M)
-		MANAGER_VERSION=$OPTARG
+		# -M none is --no-manager
+		if [ "$OPTARG" = "none" ]; then
+			NO_MANAGER_ARG=1
+		else
+			MANAGER_VERSION=$OPTARG
+			MANAGER_VERSION_ARG=$OPTARG
+			MANAGER_ARG=1
+		fi
 		;;
 	d)
 		DATA_DIR=$OPTARG
@@ -660,6 +674,7 @@ while getopts ':hleEd:g:p:v:s:n:a:c:j:b:m:r:R:M:G:D:L:N:C:Q:A:f:P:S:T:k:' option
 		;;
 	L)
 		CONSUL_ADDRESS="-L $OPTARG"
+		MANAGER_ARG=1
 		;;
 	P)
 		LDAP_FILE="-P $OPTARG"
@@ -689,6 +704,8 @@ while getopts ':hleEd:g:p:v:s:n:a:c:j:b:m:r:R:M:G:D:L:N:C:Q:A:f:P:S:T:k:' option
 		;;
 	N)
 		SCYLLA_MANGER_TARGET_FILES=($OPTARG)
+		MANAGER_FILE_DEFAULT=""
+		MANAGER_ARG=1
 		;;
 	S)
 		SPECIFIC_SOLUTION="-S $OPTARG"
@@ -724,10 +741,13 @@ none)
 	exit 1
 	;;
 esac
-# -M none and NO_MANAGER=1 are --no-manager, which an archive's scylla.txt
-# does not override
-if [ "$MANAGER_VERSION" = "none" ]; then
-	NO_MANAGER_ARG=1
+# --no-manager always turns Scylla Manager off; NO_MANAGER=1 from env.sh or the
+# environment does, unless -M, -N or -L is on the command line. An archive's
+# scylla.txt can only turn it off.
+if [ "$NO_MANAGER_ARG" = "1" ]; then
+	NO_MANAGER=1
+elif [ "$MANAGER_ARG" = "1" ]; then
+	NO_MANAGER=""
 fi
 if [ "$ARCHIVE" == "1" ]; then
 	PROMETHEUS_COMMAND_LINE_OPTIONS_ARRAY+=(--storage.tsdb.retention.time=100y)
@@ -751,13 +771,40 @@ if [ "$ARCHIVE" == "1" ]; then
 	fi
 fi
 
-# --no-manager wins over -M, whatever their order; --no-manager, -M none and
-# NO_MANAGER=1 win over the version an archive's scylla.txt recorded
-if [ "$NO_MANAGER_ARG" = "1" ]; then
-	MANAGER_VERSION="none"
+# older archives recorded a stack without Scylla Manager as the version none
+if [ "$MANAGER_VERSION" = "none" ]; then
+	NO_MANAGER=1
+	MANAGER_VERSION=""
+fi
+# -M always gets a value, also when an archive recorded an empty version
+if [ -z "$MANAGER_VERSION" ]; then
+	MANAGER_VERSION=${MANAGER_DEFAULT_VERSION[$BRANCH_VERSION]}
+fi
+# With separate target files, no Scylla Manager target file is no Scylla
+# Manager. A target directory can get the file while the stack runs, and with
+# -L the manager is the source of the targets, so both keep it.
+if [ "$NO_MANAGER" != "1" ] && [ -z "$TARGET_DIRECTORY" ] && [ -z "$CONSUL_ADDRESS" ]; then
+	for f in ${SCYLLA_MANGER_TARGET_FILES[@]}; do
+		if [ -f $f ]; then
+			SCYLLA_MANGER_TARGET_FILE=$f
+			break
+		fi
+	done
+	if [ -z $SCYLLA_MANGER_TARGET_FILE ]; then
+		if [ -z "$MANAGER_FILE_DEFAULT" ]; then
+			log ERROR "Scylla-Manager target file '${SCYLLA_MANGER_TARGET_FILES}' does not exist, you can use prometheus/scylla_manager_servers.example.yml as an example."
+			exit 1
+		fi
+		NO_MANAGER=1
+		if [ -n "$MANAGER_VERSION_ARG" ]; then
+			log WARNING "-M $MANAGER_VERSION_ARG is ignored: no Scylla Manager target file was found, starting without Scylla Manager. Use -N to set the file."
+		else
+			log INFO "No Scylla Manager target file was found, starting without Scylla Manager"
+		fi
+	fi
 fi
 NO_MANAGER_CMD=""
-if [ "$MANAGER_VERSION" = "none" ]; then
+if [ "$NO_MANAGER" = "1" ]; then
 	NO_MANAGER_CMD="--no-manager"
 fi
 if [ -z "$VERSIONS" ]; then
@@ -778,9 +825,9 @@ if [ "$CURRENT_VERSION" = "master" ]; then
 		echo "* WARNING: You are using the unstable master branch *"
 		echo "* Check the README.md file for the stable releases  *"
 		echo "*****************************************************"
-		./generate-dashboards.sh -v $VERSIONS -M $MANAGER_VERSION $STACK_CMD "$SUPPORT_DASHBOARD" $VECTOR_SEARCH_CMD
+		./generate-dashboards.sh -v $VERSIONS -M $MANAGER_VERSION $NO_MANAGER_CMD $STACK_CMD "$SUPPORT_DASHBOARD" $VECTOR_SEARCH_CMD
 	else
-		./generate-dashboards.sh -v $VERSIONS -F -R 0 -M $MANAGER_VERSION $STACK_CMD $VECTOR_SEARCH_CMD
+		./generate-dashboards.sh -v $VERSIONS -F -R 0 -M $MANAGER_VERSION $NO_MANAGER_CMD $STACK_CMD $VECTOR_SEARCH_CMD
 	fi
 	log INFO "Generating the dashboards"
 
@@ -851,7 +898,7 @@ if [ -z "$TARGET_DIRECTORY" ] && [ -z "$CONSUL_ADDRESS" ]; then
 	fi
 
 	# without Scylla Manager, Prometheus has no manager or agent targets
-	if [ "$MANAGER_VERSION" = "none" ]; then
+	if [ "$NO_MANAGER" = "1" ]; then
 		SCYLLA_MANGER_AGENT_TARGET_FILE=""
 	elif [ -z $SCYLLA_MANGER_AGENT_TARGET_FILE ]; then
 		PROMETHEUS_TARGETS="$PROMETHEUS_TARGETS --no-manager-agent-file"
@@ -862,18 +909,6 @@ if [ -z "$TARGET_DIRECTORY" ] && [ -z "$CONSUL_ADDRESS" ]; then
 		exit 1
 	fi
 
-	if [ "$MANAGER_VERSION" != "none" ]; then
-		for f in ${SCYLLA_MANGER_TARGET_FILES[@]}; do
-			if [ -f $f ]; then
-				SCYLLA_MANGER_TARGET_FILE=$f
-				break
-			fi
-		done
-		if [ -z $SCYLLA_MANGER_TARGET_FILE ]; then
-			log ERROR "Scylla-Manager target file '${SCYLLA_MANGER_TARGET_FILES}' does not exist, you can use prometheus/scylla_manager_servers.example.yml as an example."
-			exit 1
-		fi
-	fi
 	if [ -z "$HOST_NETWORK" ]; then
 		if is_local $SCYLLA_TARGET_FILE $SCYLLA_MANGER_TARGET_FILE $NODE_TARGET_FILE; then
 			echo "Warning: It seems that you are trying to connect to localhost (either localhost or IP on the 127.x.x.x range)."
@@ -889,7 +924,7 @@ if [ -z "$TARGET_DIRECTORY" ] && [ -z "$CONSUL_ADDRESS" ]; then
 	fi
 	SCYLLA_TARGET_FILE="-v "$($readlink_command $SCYLLA_TARGET_FILE)":/etc/scylla.d/prometheus/targets/scylla_servers.yml"
 	NODE_TARGET_FILE="-v "$($readlink_command $NODE_TARGET_FILE)":/etc/scylla.d/prometheus/targets/node_exporter_servers.yml"
-	if [ "$MANAGER_VERSION" != "none" ]; then
+	if [ "$NO_MANAGER" != "1" ]; then
 		SCYLLA_MANGER_TARGET_FILE="-v "$($readlink_command $SCYLLA_MANGER_TARGET_FILE)":/etc/scylla.d/prometheus/targets/scylla_manager_servers.yml"
 		SCYLLA_MANGER_AGENT_TARGET_FILE="-v "$($readlink_command $SCYLLA_MANGER_AGENT_TARGET_FILE)":/etc/scylla.d/prometheus/targets/scylla_manager_agents.yml"
 	fi
@@ -1093,7 +1128,15 @@ if [ "$DATA_DIR" != "" ] && [ "$ARCHIVE" != "1" ]; then
 	done
 	printf 'LAST_COMMAND_LINE=%q\n' "${LAST_COMMAND_LINE[*]}" >$DATA_DIR/scylla.txt
 	echo VERSIONS='"'"$VERSIONS"'"' >>$DATA_DIR/scylla.txt
-	echo MANAGER_VERSION='"'"$MANAGER_VERSION"'"' >>$DATA_DIR/scylla.txt
+	# Without Scylla Manager, the version none is still written next to
+	# NO_MANAGER, for the readers that only know MANAGER_VERSION; it goes
+	# away with the manager versions.
+	if [ "$NO_MANAGER" = "1" ]; then
+		echo 'MANAGER_VERSION="none"' >>$DATA_DIR/scylla.txt
+		echo 'NO_MANAGER="1"' >>$DATA_DIR/scylla.txt
+	else
+		echo MANAGER_VERSION='"'"$MANAGER_VERSION"'"' >>$DATA_DIR/scylla.txt
+	fi
 	echo MONITORING_VERSION='"'"$CURRENT_VERSION"'"' >>$DATA_DIR/scylla.txt
 	echo PROMETHEUS_VERSION='"'"$PROMETHEUS_VERSION"'"' >>$DATA_DIR/scylla.txt
 	echo LAST_RUN='"'"$DATE"'"' >>$DATA_DIR/scylla.txt
@@ -1230,7 +1273,7 @@ fi
 if [ ! -z "$GRAFANA_RENDERER_TOKEN_FILE" ]; then
 	grafana_renderer_args+=(--grafana-render-token-to-file "$GRAFANA_RENDERER_TOKEN_FILE")
 fi
-run_script ./start-grafana.sh $QUICK_STARTUP_CMD $SCRAP_CMD $LDAP_FILE $LOKI_ADDRESS $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG $RUN_RENDERER $SPECIFIC_SOLUTION -p $DB_ADDRESS $GRAFNA_ANONYMOUS_ROLE -D "$DOCKER_PARAM" $GRAFANA_PORT $EXTERNAL_VOLUME -m $AM_ADDRESS -M $MANAGER_VERSION -v $VERSIONS "${GRAFANA_ENV_ARRAY[@]}" $GRAFANA_DASHBOARD_COMMAND $STACK_CMD $VECTOR_SEARCH_CMD "${grafana_renderer_args[@]}"
+run_script ./start-grafana.sh $QUICK_STARTUP_CMD $SCRAP_CMD $LDAP_FILE $LOKI_ADDRESS $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG $RUN_RENDERER $SPECIFIC_SOLUTION -p $DB_ADDRESS $GRAFNA_ANONYMOUS_ROLE -D "$DOCKER_PARAM" $GRAFANA_PORT $EXTERNAL_VOLUME -m $AM_ADDRESS -M $MANAGER_VERSION $NO_MANAGER_CMD -v $VERSIONS "${GRAFANA_ENV_ARRAY[@]}" $GRAFANA_DASHBOARD_COMMAND $STACK_CMD $VECTOR_SEARCH_CMD "${grafana_renderer_args[@]}"
 # run_script sends the output of its script to the log file, so a renderer that
 # failed to start would otherwise leave the stack looking healthy while every
 # render fails at use time. Grafana itself is up, so this is a warning.
