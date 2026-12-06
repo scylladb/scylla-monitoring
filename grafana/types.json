@@ -4636,7 +4636,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "(sum(cql:non_system_prepared1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1) + (sum(rate(scylla_cql_reverse_queries{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by(instance) >bool 1) + (sum(cql:non_paged_no_system1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1)",
+                              "expr": "sum by (instance) (label_replace(sum(cql:non_system_prepared1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1, \"term\", \"prepared\", \"\", \"\") or label_replace(sum(rate(scylla_cql_reverse_queries{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by (instance) >bool 1, \"term\", \"reverse\", \"\", \"\") or label_replace(sum(cql:non_paged_no_system1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1, \"term\", \"non_paged\", \"\", \"\")) and on (instance) scylla_scylladb_current_version{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
                               "format": "table",
                               "instant": true,
                               "interval": "",
