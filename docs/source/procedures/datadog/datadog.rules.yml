@@ -327,10 +327,11 @@ groups:
       by: "cluster"
       dd: "1"
   - record: scylla_total_nodes
-    expr: count(scylla_scylladb_current_version{job="scylla"}) by (cluster)
+    expr: count(scylla_scylladb_current_version{job="scylla"}) by (cluster) or count(up{job="scylla"}) by (cluster) * 0
     labels:
       by: "cluster"
       dd: "1"
+      monitoring_version: "master"
   - record: scylla_total_unreachable_nodes
     expr: count(scrape_samples_scraped{job="scylla"}==0) by (cluster)
     labels:
