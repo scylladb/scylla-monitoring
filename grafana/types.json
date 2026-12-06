@@ -4636,7 +4636,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "(sum(scylla_cql:non_system_prepared1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}) by (instance) >bool 1) + (sum(rate(scylla_cql_reverse_queries{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by(instance) >bool 1) + (sum(scylla_cql:non_paged_no_system1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}) by (instance) >bool 1)",
+                              "expr": "(sum(cql:non_system_prepared1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1) + (sum(rate(scylla_cql_reverse_queries{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by(instance) >bool 1) + (sum(cql:non_paged_no_system1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1)",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -5141,6 +5141,84 @@
                            {
                               "id": "displayName",
                               "value": " "
+                           }
+                        ]
+                     },
+                     {
+                        "matcher": {
+                           "id": "byName",
+                           "options": "Value #E"
+                        },
+                        "properties": [
+                           {
+                              "id": "links",
+                              "value": [
+                                 {
+                                    "title": "CQL Information Dashboard. Warning indicates that there are potential issues in the CQL Optimization",
+                                    "url": "/d/cql-[[dash_version]]/scylla-cql?orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
+                                 }
+                              ]
+                           },
+                           {
+                              "id": "custom.width",
+                              "value": 90
+                           },
+                           {
+                              "id": "custom.filterable",
+                              "value": false
+                           },
+                           {
+                              "id": "mappings",
+                              "value": [
+                                 {
+                                    "options": {
+                                       "0": {
+                                          "text": "CQL Info"
+                                       }
+                                    },
+                                    "type": "value"
+                                 },
+                                 {
+                                    "options": {
+                                       "from": 1,
+                                       "to": 20,
+                                       "result": {
+                                          "text": "CQL Warnings"
+                                       }
+                                    },
+                                    "type": "range"
+                                 }
+                              ]
+                           },
+                           {
+                              "id": "thresholds",
+                              "value": {
+                                 "mode": "absolute",
+                                 "steps": [
+                                    {
+                                       "color": "rgb(87, 128, 193)",
+                                       "value": 0
+                                    },
+                                    {
+                                       "color": "dark-orange",
+                                       "value": 1
+                                    }
+                                 ]
+                              }
+                           },
+                           {
+                              "id": "custom.cellOptions",
+                              "value": {
+                                 "type": "color-text"
+                              }
+                           },
+                           {
+                              "id": "custom.align",
+                              "value": "left"
+                           },
+                           {
+                              "id": "displayName",
+                              "value": "CQL"
                            }
                         ]
                      },
