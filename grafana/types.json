@@ -3803,7 +3803,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "100-100*node_filesystem_avail_bytes{mountpoint=\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}/node_filesystem_size_bytes{mountpoint=\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}",
+                     "expr": "max without (mountpoint, device, fstype) (100-100*node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"})",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3982,7 +3982,7 @@
          {
             "class": "panel_query",
             "spec/refId": "C",
-            "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=\"$mount_point\", cluster=\"$cluster\", dc=~\"..*\"} - node_filesystem_avail_bytes{mountpoint=\"$mount_point\",cluster=\"$cluster\", dc=~\"..*\"}) by (dc)",
+            "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=~\"$mount_point\", cluster=\"$cluster\", dc=~\"..*\"} - node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",cluster=\"$cluster\", dc=~\"..*\"}) by (dc)",
             "spec/query/spec/format": "table",
             "spec/query/spec/legendFormat": "used_bytes"
          },
@@ -4658,7 +4658,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "100-100*node_filesystem_avail_bytes{mountpoint=\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"}/node_filesystem_size_bytes{mountpoint=\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"}",
+                              "expr": "max without (mountpoint, device, fstype) (100-100*node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"})",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4724,7 +4724,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "node_filesystem_size_bytes{mountpoint=\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"} - node_filesystem_avail_bytes{mountpoint=\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"}",
+                              "expr": "sum without (mountpoint, device, fstype) (node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"} - node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"})",
                               "format": "table",
                               "instant": true,
                               "interval": "",
