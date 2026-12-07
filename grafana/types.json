@@ -493,7 +493,7 @@
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "count(scylla_node_operation_mode!=3) >0",
+            "spec/query/spec/expr": "count(scylla_node_operation_mode{cluster=\"$cluster\"}!=3) >0",
             "spec/query/spec/legendFormat": "Inactive"
          },
          {
@@ -3761,7 +3761,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "sum(scylla_errors:nodes_total{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}) by (instance) >bool 0",
+                     "expr": "sum(errors:nodes_total{cluster=~\"$cluster\", dc=~\"$dc\"}) by (instance) >bool 0 and on (instance) scylla_scylladb_current_version{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -4614,7 +4614,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "sum(scylla_errors:nodes_total{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}) by (instance) >bool 0",
+                              "expr": "sum(errors:nodes_total{cluster=~\"$cluster\", dc=~\"$dc\"}) by (instance) >bool 0 and on (instance) scylla_scylladb_current_version{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4636,7 +4636,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "(sum(scylla_cql:non_system_prepared1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}) by (instance) >bool 1) + (sum(rate(scylla_cql_reverse_queries{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by(instance) >bool 1) + (sum(scylla_cql:non_paged_no_system1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}) by (instance) >bool 1)",
+                              "expr": "sum by (instance) (label_replace(sum(cql:non_system_prepared1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1, \"term\", \"prepared\", \"\", \"\") or label_replace(sum(rate(scylla_cql_reverse_queries{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by (instance) >bool 1, \"term\", \"reverse\", \"\", \"\") or label_replace(sum(cql:non_paged_no_system1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1, \"term\", \"non_paged\", \"\", \"\")) and on (instance) scylla_scylladb_current_version{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4906,7 +4906,7 @@
                               "value": [
                                  {
                                     "title": "Detailed view",
-                                    "url": "/d/detailed-[[dash_version]]/detailed?orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
+                                    "url": "/d/detailed-[[dash_version]]/detailed?orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
                                  }
                               ]
                            }
@@ -5006,7 +5006,7 @@
                               "value": [
                                  {
                                     "title": "OS Information Dashboard, an Error indicates there are OS related errors",
-                                    "url": "/d/OS-[[dash_version]]/os-metrics?orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
+                                    "url": "/d/OS-[[dash_version]]/os-metrics?orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
                                  }
                               ]
                            },
@@ -5084,7 +5084,7 @@
                               "value": [
                                  {
                                     "title": "Cordinator and Replica node errors",
-                                    "url": "/d/detailed-[[dash_version]]/detailed?orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
+                                    "url": "/d/detailed-[[dash_version]]/detailed?orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
                                  }
                               ]
                            },
@@ -5141,6 +5141,84 @@
                            {
                               "id": "displayName",
                               "value": " "
+                           }
+                        ]
+                     },
+                     {
+                        "matcher": {
+                           "id": "byName",
+                           "options": "Value #E"
+                        },
+                        "properties": [
+                           {
+                              "id": "links",
+                              "value": [
+                                 {
+                                    "title": "CQL Information Dashboard. Warning indicates that there are potential issues in the CQL Optimization",
+                                    "url": "/d/cql-[[dash_version]]/scylla-cql?orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
+                                 }
+                              ]
+                           },
+                           {
+                              "id": "custom.width",
+                              "value": 90
+                           },
+                           {
+                              "id": "custom.filterable",
+                              "value": false
+                           },
+                           {
+                              "id": "mappings",
+                              "value": [
+                                 {
+                                    "options": {
+                                       "0": {
+                                          "text": "CQL Info"
+                                       }
+                                    },
+                                    "type": "value"
+                                 },
+                                 {
+                                    "options": {
+                                       "from": 1,
+                                       "to": 20,
+                                       "result": {
+                                          "text": "CQL Warnings"
+                                       }
+                                    },
+                                    "type": "range"
+                                 }
+                              ]
+                           },
+                           {
+                              "id": "thresholds",
+                              "value": {
+                                 "mode": "absolute",
+                                 "steps": [
+                                    {
+                                       "color": "rgb(87, 128, 193)",
+                                       "value": 0
+                                    },
+                                    {
+                                       "color": "dark-orange",
+                                       "value": 1
+                                    }
+                                 ]
+                              }
+                           },
+                           {
+                              "id": "custom.cellOptions",
+                              "value": {
+                                 "type": "color-text"
+                              }
+                           },
+                           {
+                              "id": "custom.align",
+                              "value": "left"
+                           },
+                           {
+                              "id": "displayName",
+                              "value": "CQL"
                            }
                         ]
                      },
