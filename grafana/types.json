@@ -5445,7 +5445,7 @@
    },
    "annotation_manager_task": {
       "class": "annotation_restart",
-      "spec/query/spec/expr": "changes(scylla_manager_task_active_count{type=~\"repair|backup\",cluster=\"$cluster\"}[$__rate_interval])>0",
+      "spec/query/spec/expr": "delta(scylla_manager_scheduler_run_indicator{type=~\"repair|tablet_repair|backup\"}[$__rate_interval])>0 and on(cluster, exported_cluster) (scylla_manager_cluster_name{name=\"$cluster\"} or scylla_manager_cluster_name{cluster=\"$cluster\"} unless on(cluster) scylla_manager_cluster_name{name=\"$cluster\"})",
       "spec/name": "Manager Task Running",
       "spec/legacyOptions/titleFormat": "Running",
       "spec/legacyOptions/tagKeys": "type",
@@ -5576,7 +5576,7 @@
    },
    "g13_annotation_manager_task_failed": {
       "class": "annotation_restart",
-      "spec/query/spec/expr": "sum(changes(scylla_manager_task_run_total{status=\"ERROR\", cluster=\"$cluster\"}[$__rate_interval])) by(type)>0",
+      "spec/query/spec/expr": "sum(increase(scylla_manager_scheduler_run_total{status=\"ERROR\"}[$__rate_interval]) and on(cluster, exported_cluster) (scylla_manager_cluster_name{name=\"$cluster\"} or scylla_manager_cluster_name{cluster=\"$cluster\"} unless on(cluster) scylla_manager_cluster_name{name=\"$cluster\"})) by(type)>0",
       "spec/name": "Manager Task Failure",
       "spec/legacyOptions/titleFormat": "Task Failed",
       "spec/legacyOptions/tagKeys": "type",

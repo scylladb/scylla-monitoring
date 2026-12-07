@@ -421,8 +421,19 @@
         "version": 3,
         "spec/title": "Scylla Manager Metrics",
         "metadata/name": "manager-__SCYLLA_VERSION_DASHED__",
-        "spec/annotations/4/spec/query/spec/expr": "changes(scylla_manager_task_active_count{type=~\"repair|backup\",cluster=\"$sm_cluster_id\"}[$__rate_interval])>0",
-        "spec/annotations/5/spec/query/spec/expr": "sum(changes(scylla_manager_task_run_total{status=\"ERROR\", cluster=\"$sm_cluster_id\"}[$__rate_interval])) by(type)>0",
+        "spec/annotations": [
+            {
+                "class": "grafana_annotation"
+            },
+            {
+                "class": "annotation_manager_task",
+                "spec/query/spec/expr": "delta(scylla_manager_scheduler_run_indicator{exported_cluster=~\"$sm_cluster\", cluster=\"$sm_cluster_id\", type=~\"repair|tablet_repair|backup\"}[$__rate_interval])>0"
+            },
+            {
+                "class": "g13_annotation_manager_task_failed",
+                "spec/query/spec/expr": "sum(increase(scylla_manager_scheduler_run_total{exported_cluster=~\"$sm_cluster\", cluster=\"$sm_cluster_id\", status=\"ERROR\"}[$__rate_interval])) by(type)>0"
+            }
+        ],
         "spec/variables": [
             {
                 "kind": "QueryVariable",
