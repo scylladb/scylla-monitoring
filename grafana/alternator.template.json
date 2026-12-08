@@ -59,13 +59,13 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", op=~\"$ops|$ops_batch\"}[$__rate_interval])>0) by (op)",
+                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])>0) by (op)",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", op=~\"$ops\"}[$__rate_interval])>0) by (op)",
+                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", op!~\"Batch.*\"}[$__rate_interval])>0) by (op)",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     }
                                 ]
@@ -83,13 +83,13 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"$ops|$ops_batch\"} or on(op) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"$ops|$ops_batch\"}[$__rate_interval])>0) by (op, le))",
+                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"cluster\", cluster=~\"$cluster|$^\"} or on(op) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\"}[$__rate_interval])>0) by (op, le))",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"$ops\"} or on(op) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"$ops\"}[$__rate_interval])>0) by (op, le))",
+                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"cluster\", cluster=~\"$cluster|$^\", op!~\"Batch.*\"} or on(op) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op!~\"Batch.*\"}[$__rate_interval])>0) by (op, le))",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     }
                                 ]
@@ -107,13 +107,13 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"$ops\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"$ops\"}[$__rate_interval])>0) by (op, le))",
+                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op!~\"Batch.*\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op!~\"Batch.*\"}[$__rate_interval])>0) by (op, le))",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"$ops|$ops_batch\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"$ops|$ops_batch\"}[$__rate_interval])>0) by (op, le))",
+                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\"}[$__rate_interval])>0) by (op, le))",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     }
                                 ]
@@ -126,7 +126,40 @@
                 "title": "Alternator Operations",
                 "variables": [
                     {
-                        "class": "quantile_variable"
+                        "class": "query_variable",
+                        "spec/name": "alternator_table",
+                        "spec/label": "Table",
+                        "spec/description": "Show only the selected Alternator tables.",
+                        "spec/multi": true,
+                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_table_operation{cluster=~\"$cluster|$^\"}, cf)"
+                    },
+                    {
+                        "class": "query_variable_all",
+                        "spec/name": "ops",
+                        "spec/label": "ops",
+                        "spec/description": "Show only the selected Alternator operations. The batch operations are selected separately.",
+                        "spec/allValue": "",
+                        "spec/query/spec/__legacyStringValue": "label_values({__name__=~\"scylla_alternator_table_operation|scylla_alternator_operation\", cluster=~\"$cluster|$^\", cf=~\"$alternator_table\", op!~\"Batch.*\"}, op)"
+                    },
+                    {
+                        "class": "query_variable_all",
+                        "spec/name": "ops_batch",
+                        "spec/label": "ops_batch",
+                        "spec/description": "Show only the selected Alternator batch operations.",
+                        "spec/allValue": "",
+                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_operation{cluster=~\"$cluster|$^\", op=~\"Batch.*\"}, op)"
+                    },
+                    {
+                        "class": "query_variable",
+                        "spec/name": "latency_ops",
+                        "spec/description": "The Alternator operations shown in the per-table latency panels.",
+                        "spec/allowCustomValue": false,
+                        "spec/current/text": "All",
+                        "spec/current/value": "$__all",
+                        "spec/includeAll": true,
+                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_table_op_latency_count{cluster=~\"$cluster|$^\", cf=~\"$alternator_table\"},op)",
+                        "spec/refresh": "onDashboardLoad",
+                        "spec/sort": "disabled"
                     }
                 ],
                 "conditionalRendering": {
@@ -913,7 +946,12 @@
                 }
             },
             {
-                "class": "on_the_fly_switch"
+                "class": "quantile_variable",
+                "spec/hide": "inControlsMenu"
+            },
+            {
+                "class": "on_the_fly_switch",
+                "spec/hide": "inControlsMenu"
             },
             {
                 "kind": "QueryVariable",
@@ -1096,7 +1134,7 @@
                         "text": "/var/lib/scylla",
                         "value": "/var/lib/scylla"
                     },
-                    "hide": "dontHide",
+                    "hide": "inControlsMenu",
                     "refresh": "onTimeRangeChanged",
                     "skipUrlSync": false,
                     "query": {
@@ -1247,40 +1285,6 @@
                 }
             },
             {
-                "kind": "QueryVariable",
-                "spec": {
-                    "current": {
-                        "text": "",
-                        "value": ""
-                    },
-                    "hide": "dontHide",
-                    "refresh": "onTimeRangeChanged",
-                    "skipUrlSync": false,
-                    "query": {
-                        "kind": "DataQuery",
-                        "group": "prometheus",
-                        "version": "v0",
-                        "datasource": {
-                            "name": "prometheus"
-                        },
-                        "spec": {
-                            "__legacyStringValue": "label_values(scylla_alternator_table_operation{cluster=~\"$cluster|$^\"}, cf)"
-                        }
-                    },
-                    "regex": "",
-                    "regexApplyTo": "value",
-                    "sort": "alphabeticalAsc",
-                    "definition": "",
-                    "options": [],
-                    "multi": true,
-                    "includeAll": false,
-                    "allowCustomValue": true,
-                    "description": "Show only the selected Alternator tables.",
-                    "name": "table",
-                    "label": "Table"
-                }
-            },
-            {
                 "kind": "CustomVariable",
                 "spec": {
                     "current": {
@@ -1332,110 +1336,6 @@
                     "valuesFormat": "csv",
                     "name": "alternator_latency_ops",
                     "query": "GetItem,PutItem,UpdateItem,DeleteItem,BatchWriteItem,BatchGetItem"
-                }
-            },
-            {
-                "kind": "QueryVariable",
-                "spec": {
-                    "current": {
-                        "text": "All",
-                        "value": "$__all"
-                    },
-                    "hide": "dontHide",
-                    "refresh": "onTimeRangeChanged",
-                    "skipUrlSync": false,
-                    "query": {
-                        "kind": "DataQuery",
-                        "group": "prometheus",
-                        "version": "v0",
-                        "datasource": {
-                            "name": "prometheus"
-                        },
-                        "spec": {
-                            "__legacyStringValue": "label_values({__name__=~\"scylla_alternator_table_operation|scylla_alternator_operation\", cluster=~\"$cluster|$^\", cf=~\"$table\", op!~\"Batch.*\"}, op)"
-                        }
-                    },
-                    "regex": "",
-                    "regexApplyTo": "value",
-                    "sort": "alphabeticalAsc",
-                    "definition": "",
-                    "options": [],
-                    "multi": true,
-                    "includeAll": true,
-                    "allValue": "",
-                    "allowCustomValue": true,
-                    "description": "Show only the selected Alternator operations. The batch operations are selected separately.",
-                    "name": "ops",
-                    "label": "ops"
-                }
-            },
-            {
-                "kind": "QueryVariable",
-                "spec": {
-                    "current": {
-                        "text": "All",
-                        "value": "$__all"
-                    },
-                    "hide": "dontHide",
-                    "refresh": "onTimeRangeChanged",
-                    "skipUrlSync": false,
-                    "query": {
-                        "kind": "DataQuery",
-                        "group": "prometheus",
-                        "version": "v0",
-                        "datasource": {
-                            "name": "prometheus"
-                        },
-                        "spec": {
-                            "__legacyStringValue": "label_values(scylla_alternator_operation{cluster=~\"$cluster|$^\", op=~\"Batch.*\"}, op)"
-                        }
-                    },
-                    "regex": "",
-                    "regexApplyTo": "value",
-                    "sort": "alphabeticalAsc",
-                    "definition": "",
-                    "options": [],
-                    "multi": true,
-                    "includeAll": true,
-                    "allValue": "",
-                    "allowCustomValue": true,
-                    "description": "Show only the selected Alternator batch operations.",
-                    "name": "ops_batch",
-                    "label": "ops_batch"
-                }
-            },
-            {
-                "kind": "QueryVariable",
-                "spec": {
-                    "description": "The Alternator operations shown in the per-table latency panels.",
-                    "name": "latency_ops",
-                    "includeAll": true,
-                    "options": [],
-                    "current": {
-                        "text": "All",
-                        "value": "$__all"
-                    },
-                    "allowCustomValue": false,
-                    "refresh": "onDashboardLoad",
-                    "query": {
-                        "kind": "DataQuery",
-                        "group": "prometheus",
-                        "version": "v0",
-                        "datasource": {
-                            "name": "prometheus"
-                        },
-                        "spec": {
-                            "qryType": 1,
-                            "query": "label_values(scylla_alternator_table_op_latency_count{cluster=~\"$cluster|$^\", cf=~\"$table\"},op)",
-                            "refId": "PrometheusVariableQueryEditor-VariableQuery"
-                        }
-                    },
-                    "regex": "",
-                    "definition": "label_values(scylla_alternator_table_op_latency_count{cluster=~\"$cluster|$^\", cf=~\"$table\"},op)",
-                    "hide": "dontHide",
-                    "skipUrlSync": false,
-                    "sort": "disabled",
-                    "multi": false
                 }
             },
             {

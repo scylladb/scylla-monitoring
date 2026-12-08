@@ -717,7 +717,7 @@
       "data/spec/queries": [
          {
             "class": "panel_query",
-            "spec/query/spec/expr": "sum(rate(scylla_alternator_op_latency_sum{cluster=~\"$cluster\", op=~\"$ops|$ops_batch\"}[$__rate_interval])) by (op)/sum(rate(scylla_alternator_op_latency_count{cluster=~\"$cluster|^$\", op=~\"$ops|$ops_batch\"}[$__rate_interval])>0) by (op)",
+            "spec/query/spec/expr": "sum(rate(scylla_alternator_op_latency_sum{cluster=~\"$cluster\"}[$__rate_interval])) by (op)/sum(rate(scylla_alternator_op_latency_count{cluster=~\"$cluster|^$\"}[$__rate_interval])>0) by (op)",
             "spec/query/spec/legendFormat": "{{op}}"
          }
       ],
@@ -748,13 +748,13 @@
       "data/spec/queries": [
          {
             "class": "panel_query",
-            "spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(scylla_alternator_table_op_latency_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=~\"$ops\"}[$__rate_interval])>0) by (op, le))",
+            "spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(scylla_alternator_table_op_latency_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op!~\"Batch.*\"}[$__rate_interval])>0) by (op, le))",
             "spec/query/spec/legendFormat": "{{op}}"
          },
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"$ops_batch\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"$ops_batch\"}[$__rate_interval])>0) by (op, le))",
+            "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"}[$__rate_interval])>0) by (op, le))",
             "spec/query/spec/legendFormat": "{{op}}"
          }
       ],
@@ -2581,7 +2581,7 @@
             "links": [
                {
                   "title": "Table data",
-                  "url": "/d/${alternator_link:raw}${__url_time_range}&var-table=${__data.fields[0]}"
+                  "url": "/d/${alternator_link:raw}${__url_time_range}&var-alternator_table=${__data.fields[0]}"
                }
             ]
          },
