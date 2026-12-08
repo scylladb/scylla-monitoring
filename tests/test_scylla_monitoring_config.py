@@ -2092,3 +2092,14 @@ if __name__ == "__main__":
         if name.startswith("test_") and callable(fn):
             fn()
     print("ok")
+
+
+def test_default_rack():
+    """A series with no rack gets its dc as the rack, in every job that scrapes a Scylla node."""
+    for template in ("prometheus/prometheus.yml.template", "prometheus/prometheus.consul.yml.template"):
+        jobs = {j["job_name"]: j for j in yaml.safe_load(open(template))["scrape_configs"]}
+        for name in ("scylla", "node_exporter", "manager_agent"):
+            rule = jobs[name]["metric_relabel_configs"][0]
+            assert rule["source_labels"] == ["rack", "dc"] and rule["target_label"] == "rack"
+            assert re.fullmatch(rule["regex"], ";dc1").expand(rule["replacement"].replace("${1}", r"\1")) == "dc1"
+            assert not re.fullmatch(rule["regex"], "rack1;dc1") and not re.fullmatch(rule["regex"], ";")
