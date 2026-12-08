@@ -4156,7 +4156,7 @@
                "queries": [
                   {
                      "class": "panel_query",
-                     "spec/query/spec/expr": "bottomk(20, node_filesystem_avail_bytes{job=~\"node_exporter.*\", mountpoint=~\"$mount_point\", instance=~\"$node\"}/node_filesystem_size_bytes{job=~\"node_exporter.*\", mountpoint=~\"$mount_point\", instance=~\"$node\"}<0.11)",
+                     "spec/query/spec/expr": "bottomk(20, node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", job=~\"node_exporter.*\", instance=~\"$node\"}/node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", job=~\"node_exporter.*\", instance=~\"$node\"}<0.11)",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   }
@@ -4279,7 +4279,7 @@
                               "value": [
                                  {
                                     "title": "Show mount point",
-                                    "url": "./d/${os_link:raw}orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}&var-mount_point=${__data.fields[1]}"
+                                    "url": "./d/${os_link:raw}orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}&var-os_mount_point=${__data.fields[1]}"
                                  }
                               ]
                            }
@@ -4307,21 +4307,21 @@
                "queries": [
                   {
                      "class": "panel_query",
-                     "spec/query/spec/expr": "label_join(label_replace(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\") * on(instance, device) group_left(model) node_disk_info , \"instance_device\", \":\", \"instance\", \"mountpoint\")",
+                     "spec/query/spec/expr": "label_join(label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\") * on(instance, device) group_left(model) node_disk_info or on(instance, mountpoint) label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\")",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   },
                   {
                      "class": "panel_query",
                      "spec/refId": "B",
-                     "spec/query/spec/expr": "1- (label_join(label_replace(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
+                     "spec/query/spec/expr": "1- (label_join(label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}/node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   },
                   {
                      "class": "panel_query",
                      "spec/refId": "C",
-                     "spec/query/spec/expr": "(label_join(label_replace(node_filesystem_size_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}-node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
+                     "spec/query/spec/expr": "(label_join(label_replace(node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}-node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   }
@@ -5636,6 +5636,17 @@
          "includeAll": false,
          "allowCustomValue": true
       }
+   },
+   "os_mount_point_variable": {
+      "class": "query_variable",
+      "spec/label": "Mount path",
+      "spec/allowCustomValue": false,
+      "spec/current/text": "/var/lib/scylla",
+      "spec/current/value": "/var/lib/scylla",
+      "spec/multi": true,
+      "spec/query/spec/__legacyStringValue": "node_filesystem_avail_bytes",
+      "spec/regex": "/mountpoint=\"([^\"]*)\".*/",
+      "spec/sort": "disabled"
    },
    "custom_variable": {
       "kind": "CustomVariable",
