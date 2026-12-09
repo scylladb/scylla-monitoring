@@ -108,6 +108,10 @@ that uses it.
    after every update to it.
 5. The repository is public. Screenshots, queries and descriptions carry no
    customer names, cluster ids or internal addresses.
+6. A pull request closes an issue: its description has a `Fixes #<N>` line.
+   Open the issue first when there is none.
+7. A pull request that adds a panel or changes how a dashboard looks has an
+   image of the new panel or of the changed dashboard in its description.
 
 ## Hiding panels and sections
 
@@ -284,5 +288,7 @@ Run all of these before sending a pull request.
    about everything that disappeared.
 6. Check files outside `grafana/`: a Prometheus configuration change is a
    separate commit and its effect on existing series is described.
-7. Report the blocking items first (raw panels, removed functionality, wrong
+7. Check the description: it closes an issue, and a new panel or a visible
+   dashboard change comes with an image.
+8. Report the blocking items first (raw panels, removed functionality, wrong
    data), then duplication, then style.
