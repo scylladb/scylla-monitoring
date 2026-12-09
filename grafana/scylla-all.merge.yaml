@@ -1,0 +1,73 @@
+# Input for merge_dashboards.py: how the per-dashboard templates are
+# combined into one tabbed template. make_dashboards.py renders the output
+# like any other template.
+#
+#   ./merge_dashboards.py grafana/scylla-all.merge.yaml
+
+output: grafana/scylla-all.template.json
+title: ScyllaDB
+name: scylla-all-__SCYLLA_VERSION_DASHED__
+
+# Dashboard-level variables. Any other variable stays on its tab.
+#   - name                      every tab that defines it must define it
+#                               identically (the script fails otherwise)
+#   - {name: ..., from: ...}    take the definition from that template and
+#                               drop the tabs' own copies without comparing
+globals:
+  # ks and os offer fewer groupings
+  - {name: by, from: grafana/scylla-detailed.template.json}
+  # hidden: by, with the cpu label added when it groups by shard
+  - by_cpu
+  - {name: cluster, from: grafana/scylla-detailed.template.json}
+  - {name: dc, from: grafana/scylla-detailed.template.json}
+  - {name: rack, from: grafana/scylla-detailed.template.json}
+  - {name: node, from: grafana/scylla-detailed.template.json}
+  - {name: shard, from: grafana/scylla-cql.template.json}
+  - {name: func, from: grafana/scylla-detailed.template.json}
+  - topbottom
+  - filter_limit
+  - drr
+  - lwt
+  - account_name
+  - {name: cluster_name, from: grafana/scylla-overview.template.json}
+  - scylla_version
+  - monitoring_version
+  - dash_version
+
+# Hidden dashboard-level variables used to show or hide tabs. Each query
+# returns a value when the product reports metrics, and nothing otherwise.
+conditions:
+  has_alternator:
+    query: label_values(scylla_alternator_total_operations{cluster="$cluster"}, cluster)
+  has_manager:
+    # Not filtered by $cluster: manager's cluster label is its own cluster id,
+    # not the Scylla cluster name.
+    query: label_values(scylla_manager_cluster_name, name)
+  has_vector_search:
+    query: label_values(up{job="vector_search"}, job)
+
+# Tabs, in display order.
+#   show_when: <condition>  show the tab only when the condition has a value
+#   hide_when: <condition>  hide the tab when the condition has a value
+#   local: [...]            variables this tab keeps its own copy of, shown only on
+#                           this tab; a name used by several tabs gets the URL key
+#                           var-<name>-N in the later ones
+#   title: ...              overrides the template's spec/title
+tabs:
+  - template: grafana/scylla-overview.template.json
+    hide_when: has_alternator
+    local: [mount_point, quantile, on_the_fly]
+  - template: grafana/alternator.template.json
+    show_when: has_alternator
+    local: [mount_point, quantile, on_the_fly]
+  - template: grafana/scylla-ks.template.json
+    local: [quantile, on_the_fly]
+  - template: grafana/scylla-vector-search.template.json
+    show_when: has_vector_search
+  - template: grafana/scylla-cql.template.json
+  - template: grafana/scylla-detailed.template.json
+  - template: grafana/scylla-os.template.json
+  - template: grafana/scylla-manager.template.json
+    show_when: has_manager
+  - template: grafana/scylla-advanced.template.json
+    local: [on_the_fly]

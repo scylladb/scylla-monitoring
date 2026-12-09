@@ -6,6 +6,13 @@
             {
                 "title": "Cluster OS Information $cluster $account_name $cluster_name ",
                 "collapse": false,
+                "variables": [
+                    {
+                        "class": "os_mount_point_variable",
+                        "spec/name": "os_usage_mount_point",
+                        "spec/description": "The mount point of the filesystem shown in the disk usage chart."
+                    }
+                ],
                 "rows": [
                     {
                         "class": "row",
@@ -19,13 +26,13 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "panel_query",
-                                        "spec/query/spec/expr": "sum(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"})",
+                                        "spec/query/spec/expr": "sum(node_filesystem_avail_bytes{mountpoint=~\"$os_usage_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"})",
                                         "spec/query/spec/legendFormat": "Free"
                                     },
                                     {
                                         "class": "panel_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "(sum(node_filesystem_size_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"})-sum(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}))",
+                                        "spec/query/spec/expr": "(sum(node_filesystem_size_bytes{mountpoint=~\"$os_usage_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"})-sum(node_filesystem_avail_bytes{mountpoint=~\"$os_usage_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}))",
                                         "spec/query/spec/legendFormat": "Used"
                                     }
                                 ],
@@ -42,55 +49,77 @@
                 ]
             },
             {
-                "title": "Partition $mount_point",
+                "title": "Partitions",
                 "collapse": false,
-                "repeat": "mount_point",
+                "variables": [
+                    {
+                        "class": "os_mount_point_variable",
+                        "spec/name": "os_mount_point",
+                        "spec/description": "The mount point of the filesystem shown in the disk panels."
+                    }
+                ],
                 "rows": [
                     {
-                        "class": "row",
-                        "panels": [
+                        "title": "Partition $os_mount_point",
+                        "collapse": false,
+                        "repeat": "os_mount_point",
+                        "rows": [
                             {
-                                "span": 3,
-                                "class": "percentunit_panel",
-                                "spec/title": "Used disk by $by",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "1-sum(node_filesystem_avail_bytes{mountpoint=\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by]])/sum(node_filesystem_size_bytes{mountpoint=\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by]])"
-                            },
-                            {
-                                "span": 3,
-                                "class": "bytes_panel",
-                                "spec/title": "Used Bytes by $by",
-                                "spec/data/spec/queries": [
+                                "class": "row",
+                                "panels": [
                                     {
-                                        "class": "graph_query",
-                                        "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by]])-sum(node_filesystem_avail_bytes{mountpoint=\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by]])"
+                                        "span": 3,
+                                        "class": "percentunit_panel",
+                                        "spec/title": "Used disk by $by",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "1-sum(node_filesystem_avail_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])/sum(node_filesystem_size_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
                                     },
                                     {
-                                        "class": "graph_query",
-                                        "spec/refId": "B",
-                                        "spec/query/spec/expr": "sum(node_filesystem_size{mountpoint=\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by]])-sum(node_filesystem_avail{mountpoint=\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by]])"
+                                        "span": 3,
+                                        "class": "bytes_panel",
+                                        "spec/title": "Used Bytes by $by",
+                                        "spec/data/spec/queries": [
+                                            {
+                                                "class": "graph_query",
+                                                "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])-sum(node_filesystem_avail_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
+                                            },
+                                            {
+                                                "class": "graph_query",
+                                                "spec/refId": "B",
+                                                "spec/query/spec/expr": "sum(node_filesystem_size{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])-sum(node_filesystem_avail{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "span": 3,
+                                        "class": "bytes_panel",
+                                        "spec/title": "Free Bytes by $by",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_filesystem_free_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
+                                    },
+                                    {
+                                        "span": 3,
+                                        "class": "graph_panel",
+                                        "spec/title": "Number of files by $by",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_filesystem_files{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}- node_filesystem_files_free{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
                                     }
-                                ]
-                            },
-                            {
-                                "span": 3,
-                                "class": "bytes_panel",
-                                "spec/title": "Free Bytes by $by",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_filesystem_free_bytes{mountpoint=\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by]])"
-                            },
-                            {
-                                "span": 3,
-                                "class": "graph_panel",
-                                "spec/title": "Number of files by $by",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_filesystem_files{mountpoint=\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}- node_filesystem_files_free{mountpoint=\"$mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by]])"
+                                ],
+                                "hideHeader": true
                             }
-                        ],
-                        "hideHeader": true
+                        ]
                     }
                 ]
             },
             {
                 "title": "Disk Information",
                 "collapse": false,
+                "variables": [
+                    {
+                        "class": "query_variable_all",
+                        "spec/name": "monitor_disk",
+                        "spec/description": "Show only the selected disks.",
+                        "spec/query/spec/__legacyStringValue": "node_disk_read_bytes_total{job=~\"node_exporter.*\"}",
+                        "spec/regex": "/.*device=\"([^\\\"]*)\".*/"
+                    }
+                ],
                 "rows": [
                     {
                         "class": "row",
@@ -114,12 +143,12 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "sum(rate(node_disk_writes_completed_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by]], device)"
+                                        "spec/query/spec/expr": "sum(rate(node_disk_writes_completed_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]], device)"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "sum(rate(node_disk_writes_completed{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by]], device)"
+                                        "spec/query/spec/expr": "sum(rate(node_disk_writes_completed{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]], device)"
                                     }
                                 ]
                             },
@@ -130,12 +159,12 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "sum(rate(node_disk_reads_completed_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by]], device)"
+                                        "spec/query/spec/expr": "sum(rate(node_disk_reads_completed_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]], device)"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "sum(rate(node_disk_reads_completed{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by]], device)"
+                                        "spec/query/spec/expr": "sum(rate(node_disk_reads_completed{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]], device)"
                                     }
                                 ]
                             },
@@ -146,12 +175,12 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "sum(rate(node_disk_written_bytes_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by]], device)"
+                                        "spec/query/spec/expr": "sum(rate(node_disk_written_bytes_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]], device)"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "sum(rate(node_disk_bytes_written{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by]], device)"
+                                        "spec/query/spec/expr": "sum(rate(node_disk_bytes_written{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]], device)"
                                     }
                                 ]
                             },
@@ -162,12 +191,12 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "sum(rate(node_disk_read_bytes_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by]], device)"
+                                        "spec/query/spec/expr": "sum(rate(node_disk_read_bytes_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]], device)"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "sum(rate(node_disk_bytes_read{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by]], device)"
+                                        "spec/query/spec/expr": "sum(rate(node_disk_bytes_read{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]], device)"
                                     }
                                 ]
                             },
@@ -193,75 +222,95 @@
                 ]
             },
             {
-                "title": "Network Interface $monitor_network_interface",
+                "title": "Network Interfaces",
                 "collapse": false,
-                "repeat": "monitor_network_interface",
+                "variables": [
+                    {
+                        "class": "query_variable",
+                        "spec/name": "monitor_network_interface",
+                        "spec/description": "Show only the selected network interfaces.",
+                        "spec/allowCustomValue": false,
+                        "spec/current/isNone": true,
+                        "spec/current/text": "None",
+                        "spec/multi": true,
+                        "spec/query/spec/__legacyStringValue": "node_network_receive_packets_total",
+                        "spec/regex": "/.*device=\"([^\\\"]*)\".*/",
+                        "spec/sort": "disabled"
+                    }
+                ],
                 "rows": [
                     {
-                        "class": "row",
-                        "gridPos/h": 2,
-                        "height": "25px",
-                        "panels": [
+                        "title": "Network Interface $monitor_network_interface",
+                        "collapse": false,
+                        "repeat": "monitor_network_interface",
+                        "rows": [
                             {
-                                "class": "plain_text",
-                                "spec/vizConfig/spec/options/content": "<h1 style=\"color:#5780C1; border-bottom: 3px solid #5780C1;\">Network $monitor_network_interface</h1>"
-                            }
-                        ],
-                        "hideHeader": true
-                    },
-                    {
-                        "class": "row",
-                        "panels": [
-                            {
-                                "span": 6,
-                                "class": "pps_panel",
-                                "spec/title": "Interface Rx Packets",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_network_receive_packets_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by]])"
+                                "class": "row",
+                                "gridPos/h": 2,
+                                "height": "25px",
+                                "panels": [
+                                    {
+                                        "class": "plain_text",
+                                        "spec/vizConfig/spec/options/content": "<h1 style=\"color:#5780C1; border-bottom: 3px solid #5780C1;\">Network $monitor_network_interface</h1>"
+                                    }
+                                ],
+                                "hideHeader": true
                             },
                             {
-                                "span": 6,
-                                "class": "pps_panel",
-                                "spec/title": "Interface Tx Packets",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_network_transmit_packets_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by]])"
-                            }
-                        ],
-                        "hideHeader": true
-                    },
-                    {
-                        "class": "row",
-                        "panels": [
-                            {
-                                "span": 6,
-                                "class": "bitsps_panel",
-                                "spec/title": "Interface Rx bps",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(8*rate(node_network_receive_bytes_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by]])"
+                                "class": "row",
+                                "panels": [
+                                    {
+                                        "span": 6,
+                                        "class": "pps_panel",
+                                        "spec/title": "Interface Rx Packets",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_network_receive_packets_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]])"
+                                    },
+                                    {
+                                        "span": 6,
+                                        "class": "pps_panel",
+                                        "spec/title": "Interface Tx Packets",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_network_transmit_packets_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]])"
+                                    }
+                                ],
+                                "hideHeader": true
                             },
                             {
-                                "span": 6,
-                                "class": "bitsps_panel",
-                                "spec/title": "Interface Tx bps",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(8*rate(node_network_transmit_bytes_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by]])"
-                            }
-                        ],
-                        "hideHeader": true
-                    },
-                    {
-                        "class": "row",
-                        "panels": [
-                            {
-                                "span": 6,
-                                "class": "pps_panel",
-                                "spec/title": "Interface Received Dropped Packets",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_network_receive_drop_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by]])"
+                                "class": "row",
+                                "panels": [
+                                    {
+                                        "span": 6,
+                                        "class": "bitsps_panel",
+                                        "spec/title": "Interface Rx bps",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(8*rate(node_network_receive_bytes_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]])"
+                                    },
+                                    {
+                                        "span": 6,
+                                        "class": "bitsps_panel",
+                                        "spec/title": "Interface Tx bps",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(8*rate(node_network_transmit_bytes_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]])"
+                                    }
+                                ],
+                                "hideHeader": true
                             },
                             {
-                                "span": 6,
-                                "class": "pps_panel",
-                                "spec/title": "Interface Transmit Dropped Packets",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_network_transmit_drop_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by]])"
+                                "class": "row",
+                                "panels": [
+                                    {
+                                        "span": 6,
+                                        "class": "pps_panel",
+                                        "spec/title": "Interface Received Dropped Packets",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_network_receive_drop_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]])"
+                                    },
+                                    {
+                                        "span": 6,
+                                        "class": "pps_panel",
+                                        "spec/title": "Interface Transmit Dropped Packets",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_network_transmit_drop_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=\"$monitor_network_interface\", job=~\"node_exporter.*\"}[4m])) by ([[by_cpu]])"
+                                    }
+                                ],
+                                "hideHeader": true
                             }
-                        ],
-                        "hideHeader": true
+                        ]
                     }
                 ]
             },
@@ -289,21 +338,21 @@
                                 "class": "bytes_panel",
                                 "spec/title": "Available memory",
                                 "spec/description": "The available memory, note that in a production environment we expect this to be low, Scylla would use most of the available memory when possible",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_memory_MemAvailable_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_memory_MemAvailable_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
                             },
                             {
                                 "span": 3,
                                 "class": "percentunit_panel",
                                 "spec/title": "Percent of Available memory",
                                 "spec/description": "Percent of available memory, note that in a production environment we expect this to be low, Scylla would use most of the available memory when possible",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_memory_MemAvailable_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by]])/sum(node_memory_MemTotal_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_memory_MemAvailable_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by_cpu]])/sum(node_memory_MemTotal_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
                             },
                             {
                                 "span": 3,
                                 "class": "percentunit_panel",
                                 "spec/title": "CPU used",
                                 "spec/description": "Percent of CPU used, note that in production Scylla would try to use most of the CPU and this is not a problem",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "1-sum(rate(node_cpu_seconds_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", mode=\"idle\", job=~\"node_exporter.*\"}[3m])) by ([[by]])/count(node_cpu_seconds_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", mode=\"idle\", job=~\"node_exporter.*\"}) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "1-sum(rate(node_cpu_seconds_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", mode=\"idle\", job=~\"node_exporter.*\"}[3m])) by ([[by_cpu]])/count(node_cpu_seconds_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", mode=\"idle\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
                             },
                             {
                                 "span": 3,
@@ -323,7 +372,7 @@
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "min(node_cpu_scaling_frequency_hertz{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by]]) or on() min(node_cpu_frequency_hertz{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by]])"
+                                        "spec/query/spec/expr": "min(node_cpu_scaling_frequency_hertz{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by_cpu]]) or on() min(node_cpu_frequency_hertz{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
                                     }
                                 ],
                                 "spec/vizConfig/spec/fieldConfig/overrides": [
@@ -349,7 +398,7 @@
                                 "class": "graph_panel",
                                 "spec/title": "TCP Retransmit",
                                 "spec/description": "reports the number of TCP segments that have been retransmitted, indicating potential network issues or packet loss.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_netstat_Tcp_RetransSegs{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_netstat_Tcp_RetransSegs{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by_cpu]])"
                             }
                         ],
                         "hideHeader": true
@@ -973,7 +1022,7 @@
                                 },
                                 "spec/title": "Bandwidth-Out allowance exceeded",
                                 "spec/description": "Outbound bandwidth allowance exceed events per second — the rate at which the NIC attempts to transmit above its allowed egress bandwidth limit (often indicating throttling/shaping).",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_bw_out_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_bw_out_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by_cpu]])"
                             },
                             {
                                 "span": 3,
@@ -983,7 +1032,7 @@
                                 },
                                 "spec/title": "Bandwidth-In allowance exceeded",
                                 "spec/description": "Inbound bandwidth allowance exceed events per second — the rate at which the NIC receives above its allowed ingress bandwidth limit (often indicating ingress shaping/throttling).",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_bw_in_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_bw_in_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by_cpu]])"
                             },
                             {
                                 "span": 3,
@@ -993,7 +1042,7 @@
                                 },
                                 "spec/title": "PPS allowance exceeded",
                                 "spec/description": "Packets-per-second allowance exceed events per second — the rate at which packets are queued or dropped because the instance went over its packets-per-second limit.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_pps_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_pps_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by_cpu]])"
                             },
                             {
                                 "span": 3,
@@ -1003,7 +1052,7 @@
                                 },
                                 "spec/title": "Conntrack allowance exceed",
                                 "spec/description": "Conntrack allowance exceed events per second — the rate at which the system/NIC exceeds its allowed connection-tracking (conntrack) limit, often indicating connection pressure and potential drops or throttling.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_conntrack_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_conntrack_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by_cpu]])"
                             },
                             {
                                 "span": 3,
@@ -1013,7 +1062,7 @@
                                 },
                                 "spec/title": "Link-local allowance exceed",
                                 "spec/description": "Link-local allowance exceed events per second — the rate at which the NIC exceeds its allowed link-local traffic limit (e.g., ARP/ND or other local control traffic), often indicating local-network chatter and possible throttling",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_linklocal_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(node_ethtool_linklocal_allowance_exceeded{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[3m])) by ([[by_cpu]])"
                             }
                         ]
                     }
@@ -1034,6 +1083,9 @@
         "spec/title": "OS Metrics",
         "metadata/name": "OS-__SCYLLA_VERSION_DASHED__",
         "spec/variables": [
+            {
+                "class": "os_link_variable"
+            },
             {
                 "kind": "QueryVariable",
                 "spec": {
@@ -1214,103 +1266,7 @@
                 }
             },
             {
-                "kind": "QueryVariable",
-                "spec": {
-                    "current": {
-                        "text": "All",
-                        "value": "$__all"
-                    },
-                    "hide": "dontHide",
-                    "refresh": "onTimeRangeChanged",
-                    "skipUrlSync": false,
-                    "query": {
-                        "kind": "DataQuery",
-                        "group": "prometheus",
-                        "version": "v0",
-                        "datasource": {
-                            "name": "prometheus"
-                        },
-                        "spec": {
-                            "__legacyStringValue": "node_disk_read_bytes_total{job=~\"node_exporter.*\"}"
-                        }
-                    },
-                    "regex": "/.*device=\"([^\\\"]*)\".*/",
-                    "regexApplyTo": "value",
-                    "sort": "alphabeticalAsc",
-                    "definition": "",
-                    "options": [],
-                    "multi": true,
-                    "includeAll": true,
-                    "allValue": ".*",
-                    "allowCustomValue": true,
-                    "description": "Show only the selected disks.",
-                    "name": "monitor_disk",
-                    "label": null
-                }
-            },
-            {
-                "kind": "QueryVariable",
-                "spec": {
-                    "description": "Show only the selected network interfaces.",
-                    "name": "monitor_network_interface",
-                    "multi": true,
-                    "includeAll": false,
-                    "options": [],
-                    "current": {
-                        "isNone": true,
-                        "text": "None",
-                        "value": ""
-                    },
-                    "hide": "dontHide",
-                    "refresh": "onTimeRangeChanged",
-                    "query": {
-                        "kind": "DataQuery",
-                        "group": "prometheus",
-                        "version": "v0",
-                        "datasource": {
-                            "name": "prometheus"
-                        },
-                        "spec": {
-                            "__legacyStringValue": "node_network_receive_packets_total"
-                        }
-                    },
-                    "regex": "/.*device=\"([^\\\"]*)\".*/",
-                    "sort": "disabled",
-                    "skipUrlSync": false,
-                    "allowCustomValue": false
-                }
-            },
-            {
-                "kind": "QueryVariable",
-                "spec": {
-                    "description": "The mount point of the filesystem shown in the disk panels.",
-                    "name": "mount_point",
-                    "label": "Mount path",
-                    "multi": true,
-                    "includeAll": false,
-                    "options": [],
-                    "current": {
-                        "text": "/var/lib/scylla",
-                        "value": "/var/lib/scylla"
-                    },
-                    "hide": "dontHide",
-                    "refresh": "onTimeRangeChanged",
-                    "query": {
-                        "kind": "DataQuery",
-                        "group": "prometheus",
-                        "version": "v0",
-                        "datasource": {
-                            "name": "prometheus"
-                        },
-                        "spec": {
-                            "__legacyStringValue": "node_filesystem_avail_bytes"
-                        }
-                    },
-                    "regex": "/mountpoint=\"([^\"]*)\".*/",
-                    "sort": "disabled",
-                    "skipUrlSync": false,
-                    "allowCustomValue": false
-                }
+                "class": "by_cpu_variable"
             },
             {
                 "kind": "QueryVariable",

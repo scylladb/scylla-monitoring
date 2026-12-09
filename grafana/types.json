@@ -717,7 +717,7 @@
       "data/spec/queries": [
          {
             "class": "panel_query",
-            "spec/query/spec/expr": "sum(rate(scylla_alternator_op_latency_sum{cluster=~\"$cluster\", op=~\"$ops|$ops_batch\"}[$__rate_interval])) by (op)/sum(rate(scylla_alternator_op_latency_count{cluster=~\"$cluster|^$\", op=~\"$ops|$ops_batch\"}[$__rate_interval])>0) by (op)",
+            "spec/query/spec/expr": "sum(rate(scylla_alternator_op_latency_sum{cluster=~\"$cluster\"}[$__rate_interval])) by (op)/sum(rate(scylla_alternator_op_latency_count{cluster=~\"$cluster|^$\"}[$__rate_interval])>0) by (op)",
             "spec/query/spec/legendFormat": "{{op}}"
          }
       ],
@@ -748,13 +748,13 @@
       "data/spec/queries": [
          {
             "class": "panel_query",
-            "spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(scylla_alternator_table_op_latency_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=~\"$ops\"}[$__rate_interval])>0) by (op, le))",
+            "spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(scylla_alternator_table_op_latency_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op!~\"Batch.*\"}[$__rate_interval])>0) by (op, le))",
             "spec/query/spec/legendFormat": "{{op}}"
          },
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"$ops_batch\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"$ops_batch\"}[$__rate_interval])>0) by (op, le))",
+            "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"}[$__rate_interval])>0) by (op, le))",
             "spec/query/spec/legendFormat": "{{op}}"
          }
       ],
@@ -2076,7 +2076,7 @@
                   "value": [
                      {
                         "title": "",
-                        "url": "/d/${__dashboard.uid}/${__dashboard.slug}?${__url_time_range}&var-cluster=${cluster:percentencode}&${dc:queryparam}&${node:queryparam}&${func:queryparam}&var-table=${__value.text}&${ks:queryparam}"
+                        "url": "/d/${ks_link:raw}${__url_time_range}&var-cluster=${cluster:percentencode}&${dc:queryparam}&${node:queryparam}&${func:queryparam}&var-table=${__value.text}&${ks:queryparam}"
                      }
                   ]
                }
@@ -2364,7 +2364,7 @@
                   "value": [
                      {
                         "title": "",
-                        "url": "/d/${__dashboard.uid}/${__dashboard.slug}?${__url_time_range}&var-cluster=${cluster:percentencode}&${dc:queryparam}&${node:queryparam}&${func:queryparam}&var-ks=${__value.text}"
+                        "url": "/d/${ks_link:raw}${__url_time_range}&var-cluster=${cluster:percentencode}&${dc:queryparam}&${node:queryparam}&${func:queryparam}&var-ks=${__value.text}"
                      }
                   ]
                }
@@ -2521,7 +2521,7 @@
                   "value": [
                      {
                         "title": "Group",
-                        "url": "/d/${__dashboard.uid}/${__dashboard.slug}?${__url_time_range}&var-cluster=${cluster:percentencode}&${dc:queryparam}&var-sg=${__value.text}"
+                        "url": "/d/${overview_link:raw}${__url_time_range}&var-cluster=${cluster:percentencode}&${dc:queryparam}&var-sg=${__value.text}"
                      }
                   ]
                }
@@ -2581,7 +2581,7 @@
             "links": [
                {
                   "title": "Table data",
-                  "url": "/d/${__dashboard.uid}/${__dashboard.slug}?${__url_time_range}&var-table=${__data.fields[0]}"
+                  "url": "/d/${alternator_link:raw}${__url_time_range}&var-alternator_table=${__data.fields[0]}"
                }
             ]
          },
@@ -3164,7 +3164,7 @@
                      "value": [
                         {
                            "title": "OS Information Dashboard, an Error indicates there are OS related errors",
-                           "url": "/d/OS-[[dash_version]]/os-metrics?orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
+                           "url": "/d/${os_link:raw}orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
                         }
                      ]
                   },
@@ -3238,7 +3238,7 @@
                      "value": [
                         {
                            "title": "Cordinator and Replica node errors",
-                           "url": "/d/detailed-[[dash_version]]/detailed?orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
+                           "url": "/d/${detailed_link:raw}orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
                         }
                      ]
                   },
@@ -3312,7 +3312,7 @@
                      "value": [
                         {
                            "title": "Detailed view",
-                           "url": "/d/detailed-[[dash_version]]/detailed?orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
+                           "url": "/d/${detailed_link:raw}orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
                         }
                      ]
                   }
@@ -3803,7 +3803,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "100-100*node_filesystem_avail_bytes{mountpoint=\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}/node_filesystem_size_bytes{mountpoint=\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}",
+                     "expr": "max without (mountpoint, device, fstype) (100-100*node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"})",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3982,7 +3982,7 @@
          {
             "class": "panel_query",
             "spec/refId": "C",
-            "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=\"$mount_point\", cluster=\"$cluster\", dc=~\"..*\"} - node_filesystem_avail_bytes{mountpoint=\"$mount_point\",cluster=\"$cluster\", dc=~\"..*\"}) by (dc)",
+            "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=~\"$mount_point\", cluster=\"$cluster\", dc=~\"..*\"} - node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",cluster=\"$cluster\", dc=~\"..*\"}) by (dc)",
             "spec/query/spec/format": "table",
             "spec/query/spec/legendFormat": "used_bytes"
          },
@@ -4135,7 +4135,7 @@
                   "value": [
                      {
                         "title": "DC",
-                        "url": "/d/${__dashboard.uid}/${__dashboard.slug}?${__url_time_range}&var-cluster=${cluster:percentencode}&var-dc=${__value.text}&${sg:queryparam}"
+                        "url": "/d/${overview_link:raw}${__url_time_range}&var-cluster=${cluster:percentencode}&var-dc=${__value.text}&${sg:queryparam}"
                      }
                   ]
                }
@@ -4156,7 +4156,7 @@
                "queries": [
                   {
                      "class": "panel_query",
-                     "spec/query/spec/expr": "bottomk(20, node_filesystem_avail_bytes{job=~\"node_exporter.*\", mountpoint=~\"$mount_point\", instance=~\"$node\"}/node_filesystem_size_bytes{job=~\"node_exporter.*\", mountpoint=~\"$mount_point\", instance=~\"$node\"}<0.11)",
+                     "spec/query/spec/expr": "bottomk(20, node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", job=~\"node_exporter.*\", instance=~\"$node\"}/node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", job=~\"node_exporter.*\", instance=~\"$node\"}<0.11)",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   }
@@ -4262,7 +4262,7 @@
                               "value": [
                                  {
                                     "title": "Instance information",
-                                    "url": "/d/${__dashboard.uid}/${__dashboard.slug}?orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
+                                    "url": "/d/${os_link:raw}orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}"
                                  }
                               ]
                            }
@@ -4279,7 +4279,7 @@
                               "value": [
                                  {
                                     "title": "Show mount point",
-                                    "url": "./d/${__dashboard.uid}/${__dashboard.slug}?orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}&var-mount_point=${__data.fields[1]}"
+                                    "url": "./d/${os_link:raw}orgId=1&var-by=instance&var-node=${__data.fields[0]}&${__url_time_range}&var-os_mount_point=${__data.fields[1]}"
                                  }
                               ]
                            }
@@ -4307,21 +4307,21 @@
                "queries": [
                   {
                      "class": "panel_query",
-                     "spec/query/spec/expr": "label_join(label_replace(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\") * on(instance, device) group_left(model) node_disk_info , \"instance_device\", \":\", \"instance\", \"mountpoint\")",
+                     "spec/query/spec/expr": "label_join(label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\") * on(instance, device) group_left(model) node_disk_info or on(instance, mountpoint) label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\")",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   },
                   {
                      "class": "panel_query",
                      "spec/refId": "B",
-                     "spec/query/spec/expr": "1- (label_join(label_replace(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
+                     "spec/query/spec/expr": "1- (label_join(label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}/node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   },
                   {
                      "class": "panel_query",
                      "spec/refId": "C",
-                     "spec/query/spec/expr": "(label_join(label_replace(node_filesystem_size_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}-node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", device=~\".*$monitor_disk\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
+                     "spec/query/spec/expr": "(label_join(label_replace(node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}-node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   }
@@ -4400,7 +4400,7 @@
                      "links": [
                         {
                            "title": "Device information",
-                           "url": "/d/${__dashboard.uid}/${__dashboard.slug}?orgId=1&var-by=instance&var-node=${__data.fields[0]}&var-monitor_disk=${__data.fields[1]}&${__url_time_range}"
+                           "url": "/d/${os_link:raw}orgId=1&var-by=instance&var-node=${__data.fields[0]}&var-monitor_disk=${__data.fields[1]}&${__url_time_range}"
                         }
                      ],
                      "custom": {
@@ -4658,7 +4658,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "100-100*node_filesystem_avail_bytes{mountpoint=\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"}/node_filesystem_size_bytes{mountpoint=\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"}",
+                              "expr": "max without (mountpoint, device, fstype) (100-100*node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"})",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4724,7 +4724,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "node_filesystem_size_bytes{mountpoint=\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"} - node_filesystem_avail_bytes{mountpoint=\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"}",
+                              "expr": "sum without (mountpoint, device, fstype) (node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"} - node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"})",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4906,7 +4906,7 @@
                               "value": [
                                  {
                                     "title": "Detailed view",
-                                    "url": "/d/detailed-[[dash_version]]/detailed?orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
+                                    "url": "/d/${detailed_link:raw}orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
                                  }
                               ]
                            }
@@ -5006,7 +5006,7 @@
                               "value": [
                                  {
                                     "title": "OS Information Dashboard, an Error indicates there are OS related errors",
-                                    "url": "/d/OS-[[dash_version]]/os-metrics?orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
+                                    "url": "/d/${os_link:raw}orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
                                  }
                               ]
                            },
@@ -5084,7 +5084,7 @@
                               "value": [
                                  {
                                     "title": "Cordinator and Replica node errors",
-                                    "url": "/d/detailed-[[dash_version]]/detailed?orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
+                                    "url": "/d/${detailed_link:raw}orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
                                  }
                               ]
                            },
@@ -5155,7 +5155,7 @@
                               "value": [
                                  {
                                     "title": "CQL Information Dashboard. Warning indicates that there are potential issues in the CQL Optimization",
-                                    "url": "/d/cql-[[dash_version]]/scylla-cql?orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
+                                    "url": "/d/${cql_link:raw}orgId=1&var-cluster=${cluster:percentencode}&var-by=instance&var-node=${__data.fields.instance}&${__url_time_range}"
                                  }
                               ]
                            },
@@ -5418,6 +5418,7 @@
          },
          "enable": true,
          "hide": false,
+         "placement": "inControlsMenu",
          "iconColor": "rgba(255, 96, 96, 1)",
          "name": "Node Restart",
          "legacyOptions": {
@@ -5431,8 +5432,7 @@
       "spec/query/spec/expr": "changes(scylla_database_schema_changed{cluster=\"$cluster\"}[$__rate_interval])>0",
       "spec/enable": false,
       "spec/name": "Schema Change",
-      "spec/legacyOptions/titleFormat": "schema changed",
-      "spec/placement": "inControlsMenu"
+      "spec/legacyOptions/titleFormat": "schema changed"
    },
    "annotation_stall": {
       "class": "annotation_restart",
@@ -5440,18 +5440,16 @@
       "spec/enable": false,
       "spec/name": "Reactor Stall",
       "spec/legacyOptions/titleFormat": "Stall found",
-      "spec/legacyOptions/tagKeys": "dc,instance,shard",
-      "spec/placement": "inControlsMenu"
+      "spec/legacyOptions/tagKeys": "dc,instance,shard"
    },
    "annotation_manager_task": {
       "class": "annotation_restart",
-      "spec/query/spec/expr": "changes(scylla_manager_task_active_count{type=~\"repair|backup\",cluster=\"$cluster\"}[$__rate_interval])>0",
+      "spec/query/spec/expr": "delta(scylla_manager_scheduler_run_indicator{type=~\"repair|tablet_repair|backup\"}[$__rate_interval])>0 and on(cluster, exported_cluster) (scylla_manager_cluster_name{name=\"$cluster\"} or scylla_manager_cluster_name{cluster=\"$cluster\"} unless on(cluster) scylla_manager_cluster_name{name=\"$cluster\"})",
       "spec/name": "Manager Task Running",
       "spec/legacyOptions/titleFormat": "Running",
       "spec/legacyOptions/tagKeys": "type",
       "spec/iconColor": "#73BF69",
-      "spec/enable": false,
-      "spec/placement": "inControlsMenu"
+      "spec/enable": false
    },
    "annotation_hints_writes": {
       "class": "annotation_restart",
@@ -5459,8 +5457,7 @@
       "spec/enable": false,
       "spec/name": "Writing Hints",
       "spec/legacyOptions/titleFormat": "Hints write",
-      "spec/iconColor": "rgb(255, 176, 0, 128)",
-      "spec/placement": "inControlsMenu"
+      "spec/iconColor": "rgb(255, 176, 0, 128)"
    },
    "annotation_hints_sent": {
       "class": "annotation_restart",
@@ -5468,8 +5465,7 @@
       "spec/enable": false,
       "spec/name": "Sending Hints",
       "spec/legacyOptions/titleFormat": "Hints Sent",
-      "spec/iconColor": "rgb(50, 176, 0, 128)",
-      "spec/placement": "inControlsMenu"
+      "spec/iconColor": "rgb(50, 176, 0, 128)"
    },
    "mv_building": {
       "class": "annotation_restart",
@@ -5477,8 +5473,7 @@
       "spec/enable": false,
       "spec/name": "Building MV",
       "spec/legacyOptions/titleFormat": "Building Materialized View",
-      "spec/iconColor": "rgb(50, 176, 0, 128)",
-      "spec/placement": "inControlsMenu"
+      "spec/iconColor": "rgb(50, 176, 0, 128)"
    },
    "ops_annotation": {
       "class": "annotation_restart",
@@ -5576,13 +5571,12 @@
    },
    "g13_annotation_manager_task_failed": {
       "class": "annotation_restart",
-      "spec/query/spec/expr": "sum(changes(scylla_manager_task_run_total{status=\"ERROR\", cluster=\"$cluster\"}[$__rate_interval])) by(type)>0",
+      "spec/query/spec/expr": "sum(increase(scylla_manager_scheduler_run_total{status=\"ERROR\"}[$__rate_interval]) and on(cluster, exported_cluster) (scylla_manager_cluster_name{name=\"$cluster\"} or scylla_manager_cluster_name{cluster=\"$cluster\"} unless on(cluster) scylla_manager_cluster_name{name=\"$cluster\"})) by(type)>0",
       "spec/name": "Manager Task Failure",
       "spec/legacyOptions/titleFormat": "Task Failed",
       "spec/legacyOptions/tagKeys": "type",
       "spec/iconColor": "#73BF69",
-      "spec/enable": false,
-      "spec/placement": "inControlsMenu"
+      "spec/enable": false
    },
    "query_variable_all": {
       "kind": "QueryVariable",
@@ -5643,6 +5637,17 @@
          "allowCustomValue": true
       }
    },
+   "os_mount_point_variable": {
+      "class": "query_variable",
+      "spec/label": "Mount path",
+      "spec/allowCustomValue": false,
+      "spec/current/text": "/var/lib/scylla",
+      "spec/current/value": "/var/lib/scylla",
+      "spec/multi": true,
+      "spec/query/spec/__legacyStringValue": "node_filesystem_avail_bytes",
+      "spec/regex": "/mountpoint=\"([^\"]*)\".*/",
+      "spec/sort": "disabled"
+   },
    "custom_variable": {
       "kind": "CustomVariable",
       "spec": {
@@ -5658,6 +5663,61 @@
          "allowCustomValue": true,
          "valuesFormat": "csv"
       }
+   },
+   "link_variable": {
+      "class": "custom_variable",
+      "spec/skipUrlSync": true,
+      "spec/query": ""
+   },
+   "detailed_link_variable": {
+      "class": "link_variable",
+      "spec/name": "detailed_link",
+      "spec/query": "detailed-__SCYLLA_VERSION_DASHED__/detailed?",
+      "spec/current/text": "detailed-__SCYLLA_VERSION_DASHED__/detailed?",
+      "spec/current/value": "detailed-__SCYLLA_VERSION_DASHED__/detailed?"
+   },
+   "os_link_variable": {
+      "class": "link_variable",
+      "spec/name": "os_link",
+      "spec/query": "OS-__SCYLLA_VERSION_DASHED__/os-metrics?",
+      "spec/current/text": "OS-__SCYLLA_VERSION_DASHED__/os-metrics?",
+      "spec/current/value": "OS-__SCYLLA_VERSION_DASHED__/os-metrics?"
+   },
+   "overview_link_variable": {
+      "class": "link_variable",
+      "spec/name": "overview_link",
+      "spec/query": "overview-__SCYLLA_VERSION_DASHED__/overview?",
+      "spec/current/text": "overview-__SCYLLA_VERSION_DASHED__/overview?",
+      "spec/current/value": "overview-__SCYLLA_VERSION_DASHED__/overview?"
+   },
+   "alternator_link_variable": {
+      "class": "link_variable",
+      "spec/name": "alternator_link",
+      "spec/query": "alternator-__SCYLLA_VERSION_DASHED__/alternator?",
+      "spec/current/text": "alternator-__SCYLLA_VERSION_DASHED__/alternator?",
+      "spec/current/value": "alternator-__SCYLLA_VERSION_DASHED__/alternator?"
+   },
+   "ks_link_variable": {
+      "class": "link_variable",
+      "spec/name": "ks_link",
+      "spec/query": "ks-__SCYLLA_VERSION_DASHED__/keyspace?",
+      "spec/current/text": "ks-__SCYLLA_VERSION_DASHED__/keyspace?",
+      "spec/current/value": "ks-__SCYLLA_VERSION_DASHED__/keyspace?"
+   },
+   "cql_link_variable": {
+      "class": "link_variable",
+      "spec/name": "cql_link",
+      "spec/query": "cql-__SCYLLA_VERSION_DASHED__/scylla-cql?",
+      "spec/current/text": "cql-__SCYLLA_VERSION_DASHED__/scylla-cql?",
+      "spec/current/value": "cql-__SCYLLA_VERSION_DASHED__/scylla-cql?"
+   },
+   "by_cpu_variable": {
+      "class": "hidden_query_variable",
+      "spec/name": "by_cpu",
+      "spec/label": "by_cpu",
+      "spec/description": "The grouping of the by selector for the host CPU metrics: when it groups by shard, the cpu label is added.",
+      "spec/query/spec/__legacyStringValue": "query_result(label_replace(label_replace(vector(1), \"by\", \"${by:raw}\", \"\", \"\"), \"by\", \"$1,cpu\", \"by\", \"(.*shard)\"))",
+      "spec/regex": "/by=\"([^\"]*)\"/"
    },
    "hidden_query_variable": {
       "kind": "QueryVariable",
