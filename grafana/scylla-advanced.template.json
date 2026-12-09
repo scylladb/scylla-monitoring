@@ -243,6 +243,20 @@
                                 "spec/title": "Scheduler shares $func by [[by]] - $sg",
                                 "spec/description": "Shares assigned to the $sg. Shares determine how Scylla reactor distributes the task quotas between groups (Higher share gets more quotas)",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_scheduler_shares{instance=~\"[[node]]\" ,cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",group=~\"$sg\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                            },
+                            {
+                                "class": "us_panel",
+                                "span": 3,
+                                "spec/title": "CPU time per task by [[by]] - $sg",
+                                "spec/description": "Average CPU time a task of the $sg group runs for: the group's runtime divided by the number of tasks it processed.\n\n A rise without a change in the workload means the same work costs more CPU, e.g. because the node slowed down.",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], sum(rate(scylla_scheduler_runtime_ms{instance=~\"[[node]]\" ,cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",group=~\"$sg\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) * 1000 / sum(rate(scylla_scheduler_tasks_processed{instance=~\"[[node]]\" ,cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",group=~\"$sg\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
+                            },
+                            {
+                                "class": "graph_panel",
+                                "span": 3,
+                                "spec/title": "Task queue size $func by [[by]] - $sg",
+                                "spec/description": "Number of tasks of the $sg group waiting to run, sampled at scrape time.",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_scheduler_queue_length{instance=~\"[[node]]\" ,cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",group=~\"$sg\", shard=~\"[[shard]]\"}) by ([[by]]))"
                             }
                         ],
                         "hideHeader": true
