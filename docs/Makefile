@@ -27,7 +27,12 @@ setup:
 
 .PHONY: update
 update:
-	$(UV) sync --upgrade
+	$(UV) lock --upgrade
+	$(UV) sync
+
+.PHONY: audit
+audit:
+	$(UV) audit --locked
 
 # Clean commands
 .PHONY: pristine
