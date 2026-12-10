@@ -152,7 +152,7 @@ MANAGER_DEFAULT_VERSION["master"]="3"
 VECTOR_DEFAULT_VERSION["master"]="1"
 PROMETHEUS_VERSION=v3.16.0
 ALERT_MANAGER_VERSION=v0.35.1
-GRAFANA_VERSION=13.3.2
+GRAFANA_VERSION=13.3.3
 LOKI_VERSION=3.7.11
 # Promtail is deprecated upstream and frozen on the 3.6.x line; it has no
 # 3.7.x releases, so it needs its own version and cannot follow LOKI_VERSION.
