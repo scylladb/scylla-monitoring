@@ -251,6 +251,11 @@ Mark the different Data Centers with Labels.
 As can be seen in the examples, each target has its own set of labels to mark the cluster name and the data center (dc).
 You can add multiple targets in the same file for multiple clusters or multiple data centers.
 
+The dashboards show one cluster at a time and select it by the ``cluster`` label, so every target file
+(Scylla, ``node_exporter``, Scylla Manager agents and Vector Search) should use the same cluster name as the Scylla targets.
+A target with no ``cluster`` label gets the name ``my-cluster``, which is also the ``genconfig.py`` default,
+or the value of ``--cluster-label`` when you start the stack with that option. A target that has a ``cluster`` label is not changed.
+
 You can use the ``genconfig.py`` script to generate the server file. For example:
 
 .. code-block:: yaml

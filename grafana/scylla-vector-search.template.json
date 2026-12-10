@@ -50,7 +50,7 @@
                                 }
                             ]
                         },
-                        "data/spec/queries/0/spec/query/spec/expr": "count(scrape_samples_scraped{job=\"vector_search\"}) OR vector(0)",
+                        "data/spec/queries/0/spec/query/spec/expr": "count(scrape_samples_scraped{job=\"vector_search\", cluster=\"$cluster\"}) OR vector(0)",
                         "title": "Status"
                     },
                     {
@@ -76,7 +76,7 @@
                                 "fixedColor": "blue"
                             }
                         },
-                        "data/spec/queries/0/spec/query/spec/expr": "max(count(index_size{job=\"vector_search\", instance=~\"$vector_search_node\"}) by (instance))",
+                        "data/spec/queries/0/spec/query/spec/expr": "max(count(index_size{job=\"vector_search\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by (instance))",
                         "title": "# Indexes"
                     },
                     {
@@ -102,7 +102,7 @@
                         "data/spec/queries": [
                             {
                                 "class": "graph_query",
-                                "spec/query/spec/expr": "avg(sum(node_filesystem_size_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"} - node_filesystem_avail_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"}) by (instance, cluster))",
+                                "spec/query/spec/expr": "avg(sum(node_filesystem_size_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"} - node_filesystem_avail_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by (instance, cluster))",
                                 "spec/query/spec/legendFormat": "Used",
                                 "spec/query/spec/instant": true,
                                 "spec/query/spec/range": false
@@ -110,7 +110,7 @@
                             {
                                 "class": "graph_query",
                                 "spec/refId": "B",
-                                "spec/query/spec/expr": "avg(sum(node_filesystem_avail_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"}) by (instance))",
+                                "spec/query/spec/expr": "avg(sum(node_filesystem_avail_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by (instance))",
                                 "spec/query/spec/legendFormat": "Free"
                             }
                         ],
@@ -139,7 +139,7 @@
                                 "fixedColor": "blue"
                             }
                         },
-                        "data/spec/queries/0/spec/query/spec/expr": "avg(sum(node_filesystem_size_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"}) by (instance, cluster) -sum(node_filesystem_avail_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"}) by (instance, cluster)) by ([[vector_search_by]])",
+                        "data/spec/queries/0/spec/query/spec/expr": "avg(sum(node_filesystem_size_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by (instance, cluster) -sum(node_filesystem_avail_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by (instance, cluster)) by ([[vector_search_by]])",
                         "data/spec/queries/0/spec/query/spec/legendFormat": "{{instance}}",
                         "title": "Disk Usage"
                     },
@@ -162,7 +162,7 @@
                         ],
                         "vizConfig/spec/fieldConfig/defaults/mappings": [],
                         "vizConfig/spec/fieldConfig/defaults/max": null,
-                        "data/spec/queries/0/spec/query/spec/expr": "100*avg(sum(rate(node_cpu_seconds_total{job=\"vector_search_os\", mode!~\"idle\", instance=~\"$vector_search_node\"}[1m])) by (cluster, instance, cpu)) by ([[vector_search_by]])",
+                        "data/spec/queries/0/spec/query/spec/expr": "100*avg(sum(rate(node_cpu_seconds_total{job=\"vector_search_os\", mode!~\"idle\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[1m])) by (cluster, instance, cpu)) by ([[vector_search_by]])",
                         "title": "CPU",
                         "description": ""
                     },
@@ -185,7 +185,7 @@
                         ],
                         "vizConfig/spec/fieldConfig/defaults/unit": "percentunit",
                         "vizConfig/spec/fieldConfig/defaults/max": 1,
-                        "data/spec/queries/0/spec/query/spec/expr": "1-avg(node_memory_MemAvailable_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"})/avg(node_memory_MemTotal_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"})",
+                        "data/spec/queries/0/spec/query/spec/expr": "1-avg(node_memory_MemAvailable_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"})/avg(node_memory_MemTotal_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"})",
                         "data/spec/queries/0/spec/query/spec/legendFormat": "Used",
                         "title": "Memory % Usage"
                     },
@@ -213,7 +213,7 @@
                             },
                             "min": 0
                         },
-                        "data/spec/queries/0/spec/query/spec/expr": "avg(node_memory_MemTotal_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"} - node_memory_MemAvailable_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"}) by ([[vector_search_by]])",
+                        "data/spec/queries/0/spec/query/spec/expr": "avg(node_memory_MemTotal_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"} - node_memory_MemAvailable_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by ([[vector_search_by]])",
                         "data/spec/queries/0/spec/query/spec/legendFormat": "{{instance}}",
                         "title": "Memory Usage"
                     }
@@ -231,7 +231,7 @@
                         "class": "bytes_panel",
                         "spec/title": "Disk Usage by [[vector_search_by]]",
                         "spec/description": "Average Disk Usage",
-                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(sum(node_filesystem_size_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"}) by (cluster, dc, instance, rack)-sum(node_filesystem_avail_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"})by (cluster, dc, instance, rack)) by ([[vector_search_by]])"
+                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(sum(node_filesystem_size_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by (cluster, dc, instance, rack)-sum(node_filesystem_avail_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"})by (cluster, dc, instance, rack)) by ([[vector_search_by]])"
                     },
                     {
                         "gridPos": {
@@ -241,7 +241,7 @@
                         "class": "bytes_panel",
                         "spec/title": "Memory Usage by [[vector_search_by]]",
                         "spec/description": "Average Disk Usage",
-                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(node_memory_MemTotal_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"}-node_memory_MemAvailable_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\"}) by ([[vector_search_by]])"
+                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(node_memory_MemTotal_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}-node_memory_MemAvailable_bytes{job=\"vector_search_os\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by ([[vector_search_by]])"
                     },
                     {
                         "gridPos": {
@@ -251,7 +251,7 @@
                         "class": "percentunit_panel",
                         "spec/title": "CPU Usage by [[vector_search_by]]",
                         "spec/description": "Average CPU Usage",
-                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(sum(rate(node_cpu_seconds_total{job=\"vector_search_os\", mode != \"idle\", instance=~\"$vector_search_node\"}[1m])) by (cluster, cpu, instance)) by ([[vector_search_by]])"
+                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(sum(rate(node_cpu_seconds_total{job=\"vector_search_os\", mode != \"idle\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[1m])) by (cluster, cpu, instance)) by ([[vector_search_by]])"
                     }
                 ],
                 "title": "OS Information"
@@ -278,7 +278,7 @@
                                     "name": "prometheus"
                                 },
                                 "spec": {
-                                    "__legacyStringValue": "label_values(index_size{},ks_index)"
+                                    "__legacyStringValue": "label_values(index_size{cluster=\"$cluster\"},ks_index)"
                                 }
                             },
                             "regex": "",
@@ -300,7 +300,7 @@
                         "spec/description": "Show only the selected Vector Search operations.",
                         "spec/name": "operation",
                         "spec/label": "operation",
-                        "spec/query/spec/__legacyStringValue": "label_values(request_latency_seconds_count{ks_index=~\"$index\"}, operation)"
+                        "spec/query/spec/__legacyStringValue": "label_values(request_latency_seconds_count{ks_index=~\"$index\", cluster=\"$cluster\"}, operation)"
                     },
                     {
                         "class": "g13_aggregation_function"
@@ -333,7 +333,7 @@
                                             "name": "prometheus"
                                         },
                                         "spec": {
-                                            "__legacyStringValue": "label_values(fts_index_size_bytes{ks_index=\"$index\"},ks_index)"
+                                            "__legacyStringValue": "label_values(fts_index_size_bytes{ks_index=\"$index\", cluster=\"$cluster\"},ks_index)"
                                         }
                                     },
                                     "regex": "",
@@ -359,7 +359,7 @@
                                         "class": "graph_panel",
                                         "spec/title": "Indexed items $func by [[vector_search_by]]",
                                         "spec/description": "Number of items in the index: vectors for a vector index, documents for a full-text index",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$func(index_size{ks_index=\"$index\", instance=~\"$vector_search_node\"}) by ([[vector_search_by]], index_name)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$func(index_size{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by ([[vector_search_by]], index_name)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}}"
                                     },
                                     {
@@ -367,7 +367,7 @@
                                         "class": "ops_panel",
                                         "spec/title": "Indexing rate $func by [[vector_search_by]]",
                                         "spec/description": "Rate of items inserted, updated and removed from the index",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(index_modified{ks_index=\"$index\", instance=~\"$vector_search_node\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(index_modified{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}} {{operation}}"
                                     },
                                     {
@@ -375,7 +375,7 @@
                                         "class": "ops_panel",
                                         "spec/title": "Index requests rate $func by [[vector_search_by]]",
                                         "spec/description": "Rate of requests to the index by operation (ann, bm25, highlight, like)",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(request_latency_seconds_count{ks_index=\"$index\", operation=~\"$operation\", instance=~\"$vector_search_node\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(request_latency_seconds_count{ks_index=\"$index\", operation=~\"$operation\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}} {{operation}}"
                                     },
                                     {
@@ -383,7 +383,7 @@
                                         "class": "seconds_panel",
                                         "spec/title": "Average Latency",
                                         "spec/description": "Average latency of requests to the index by operation",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(request_latency_seconds_sum{ks_index=\"$index\", operation=~\"$operation\", instance=~\"$vector_search_node\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation)/sum(rate(request_latency_seconds_count{ks_index=\"$index\", operation=~\"$operation\", instance=~\"$vector_search_node\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(request_latency_seconds_sum{ks_index=\"$index\", operation=~\"$operation\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation)/sum(rate(request_latency_seconds_count{ks_index=\"$index\", operation=~\"$operation\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}} {{operation}}"
                                     },
                                     {
@@ -392,7 +392,7 @@
                                         "class": "seconds_panel",
                                         "spec/title": "${quantile:text} Latency",
                                         "spec/description": "${quantile:text} latency of requests to the index by operation",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(${quantile:raw}, sum(rate(request_latency_seconds_bucket{ks_index=\"$index\", operation=~\"$operation\", instance=~\"$vector_search_node\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation, le))",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(${quantile:raw}, sum(rate(request_latency_seconds_bucket{ks_index=\"$index\", operation=~\"$operation\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[$__rate_interval])) by ([[vector_search_by]], index_name, operation, le))",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}} {{operation}}",
                                         "conditionalRendering": {
                                             "class": "conditionalRendering_data"
@@ -413,7 +413,7 @@
                                         "class": "seconds_panel",
                                         "spec/title": "Indexing lag P50",
                                         "spec/description": "50th percentile time from a write in ScyllaDB until it is searchable. Recorded for CDC writes only, not for the initial full scan",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(0.50, sum(rate(indexing_lag_seconds_bucket{ks_index=\"$index\", instance=~\"$vector_search_node\"}[$__rate_interval])) by ([[vector_search_by]], index_name, le))",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(0.50, sum(rate(indexing_lag_seconds_bucket{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[$__rate_interval])) by ([[vector_search_by]], index_name, le))",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}}",
                                         "conditionalRendering": {
                                             "class": "conditionalRendering_data"
@@ -424,7 +424,7 @@
                                         "class": "seconds_panel",
                                         "spec/title": "Indexing lag P99",
                                         "spec/description": "99th percentile time from a write in ScyllaDB until it is searchable. Recorded for CDC writes only, not for the initial full scan",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(indexing_lag_seconds_bucket{ks_index=\"$index\", instance=~\"$vector_search_node\"}[$__rate_interval])) by ([[vector_search_by]], index_name, le))",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(indexing_lag_seconds_bucket{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[$__rate_interval])) by ([[vector_search_by]], index_name, le))",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}}",
                                         "conditionalRendering": {
                                             "class": "conditionalRendering_data"
@@ -435,7 +435,7 @@
                                         "class": "graph_panel",
                                         "spec/title": "CDC readers up",
                                         "spec/description": "1 if the CDC reader is running, 0 if it is stopped",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "min(cdc_reader_up{ks_index=\"$index\", instance=~\"$vector_search_node\"}) by ([[vector_search_by]], index_name, reader)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "min(cdc_reader_up{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by ([[vector_search_by]], index_name, reader)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}} {{reader}}",
                                         "conditionalRendering": {
                                             "class": "conditionalRendering_data"
@@ -446,7 +446,7 @@
                                         "class": "seconds_panel",
                                         "spec/title": "CDC checkpoint age",
                                         "spec/description": "Time since the point in the CDC log up to which the reader has consumed all changes",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "max(time() - cdc_last_processed_timestamp_seconds{ks_index=\"$index\", instance=~\"$vector_search_node\"}) by ([[vector_search_by]], index_name, reader)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "max(time() - cdc_last_processed_timestamp_seconds{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by ([[vector_search_by]], index_name, reader)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}} {{reader}}",
                                         "conditionalRendering": {
                                             "class": "conditionalRendering_data"
@@ -457,7 +457,7 @@
                                         "class": "ops_panel",
                                         "spec/title": "CDC handler errors",
                                         "spec/description": "Rate of errors while handling CDC changes",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(cdc_handler_errors_total{ks_index=\"$index\", instance=~\"$vector_search_node\"}[$__rate_interval])) by ([[vector_search_by]], index_name, reader)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(cdc_handler_errors_total{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[$__rate_interval])) by ([[vector_search_by]], index_name, reader)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}} {{reader}}",
                                         "conditionalRendering": {
                                             "class": "conditionalRendering_data"
@@ -468,7 +468,7 @@
                                         "class": "ops_panel",
                                         "spec/title": "CDC reader restarts",
                                         "spec/description": "Rate of CDC reader restarts after an error",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(cdc_reader_restarts_total{ks_index=\"$index\", instance=~\"$vector_search_node\"}[$__rate_interval])) by ([[vector_search_by]], index_name, reader)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(cdc_reader_restarts_total{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}[$__rate_interval])) by ([[vector_search_by]], index_name, reader)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}} {{reader}}",
                                         "conditionalRendering": {
                                             "class": "conditionalRendering_data"
@@ -492,7 +492,7 @@
                                         "class": "bytes_panel",
                                         "spec/title": "Full-text index size",
                                         "spec/description": "Size of the full-text index",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(fts_index_size_bytes{ks_index=\"$index\", instance=~\"$vector_search_node\"}) by ([[vector_search_by]], index_name)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(fts_index_size_bytes{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by ([[vector_search_by]], index_name)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}}",
                                         "conditionalRendering": {
                                             "class": "conditionalRendering_data"
@@ -503,7 +503,7 @@
                                         "class": "graph_panel",
                                         "spec/title": "Full-text index segments",
                                         "spec/description": "Number of segments in the full-text index",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(fts_segment_count{ks_index=\"$index\", instance=~\"$vector_search_node\"}) by ([[vector_search_by]], index_name)",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "avg(fts_segment_count{ks_index=\"$index\", instance=~\"$vector_search_node\", cluster=\"$cluster\"}) by ([[vector_search_by]], index_name)",
                                         "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{cluster}} {{instance}} {{index_name}}",
                                         "conditionalRendering": {
                                             "class": "conditionalRendering_data"
@@ -540,6 +540,13 @@
         "spec/title": "Vector Search",
         "metadata/name": "vector-search-__SCYLLA_VERSION_DASHED__",
         "spec/variables": [
+            {
+                "class": "query_variable",
+                "spec/name": "cluster",
+                "spec/label": "cluster",
+                "spec/description": "The cluster to show.",
+                "spec/query/spec/__legacyStringValue": "label_values(scylla_reactor_utilization, cluster)"
+            },
             {
                 "kind": "CustomVariable",
                 "spec": {
@@ -590,7 +597,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(node_memory_MemAvailable_bytes{job=\"vector_search_os\"}, instance)"
+                            "__legacyStringValue": "label_values(node_memory_MemAvailable_bytes{job=\"vector_search_os\", cluster=\"$cluster\"}, instance)"
                         }
                     },
                     "regex": "",

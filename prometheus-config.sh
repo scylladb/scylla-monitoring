@@ -214,14 +214,20 @@ if [ "$NO_MANAGER" = "1" ]; then
 		"$BASE_DIR"/prometheus.yml >"$BASE_DIR"/prometheus.yml.new && mv "$BASE_DIR"/prometheus.yml.new "$BASE_DIR"/prometheus.yml
 fi
 
-# The cluster label of the jobs that scrape the monitoring stack itself, and an
-# external label, so a Thanos querier can tell the monitors apart; as a YAML
+# The cluster label of the jobs that scrape the monitoring stack itself, an
+# external label, so a Thanos querier can tell the monitors apart, and the
+# cluster label of a target that has none, in place of my-cluster; as a YAML
 # single-quoted string, awk takes it from the environment as is. Prometheus
-# expands environment variables in external labels, so $ is written as $$ there.
+# expands environment variables in external labels and $ in a relabel
+# replacement, so $ is written as $$ there.
+DEFAULT_CLUSTER_YAML="'my-cluster'"
 if [ -n "$CLUSTER_LABEL" ]; then
-	CLUSTER_LABEL_YAML="'${CLUSTER_LABEL//\'/\'\'}'" awk '
+	CLUSTER_LABEL_YAML="'${CLUSTER_LABEL//\'/\'\'}'"
+	DEFAULT_CLUSTER_YAML="${CLUSTER_LABEL_YAML//\$/\$\$}"
+	CLUSTER_LABEL_YAML="$CLUSTER_LABEL_YAML" DEFAULT_CLUSTER_YAML="$DEFAULT_CLUSTER_YAML" awk '
 		/^ *# CLUSTER_LABEL$/ { print "      labels:"; print "        cluster: " ENVIRON["CLUSTER_LABEL_YAML"]; next }
-		/^    monitor: .scylla-monitor.$/ { v = ENVIRON["CLUSTER_LABEL_YAML"]; gsub(/\$/, "$$", v); print; print "    cluster: " v; next }
+		/^    monitor: .scylla-monitor.$/ { print; print "    cluster: " ENVIRON["DEFAULT_CLUSTER_YAML"]; next }
+		/ # DEFAULT_CLUSTER$/ { print "      replacement: " ENVIRON["DEFAULT_CLUSTER_YAML"]; next }
 		{ print }' "$BASE_DIR"/prometheus.yml >"$BASE_DIR"/prometheus.yml.new && mv "$BASE_DIR"/prometheus.yml.new "$BASE_DIR"/prometheus.yml
 fi
 
@@ -275,6 +281,10 @@ if [ ! -z "$VECTOR_SEARCH" ]; then
       action: replace
       target_label: instance
       replacement: '\${1}'
+    - source_labels: [cluster]
+      regex: '^$'
+      target_label: cluster
+      replacement: ${DEFAULT_CLUSTER_YAML}
   metric_relabel_configs:
     - source_labels: [keyspace, index_name]
       separator: ','
@@ -298,6 +308,10 @@ if [ ! -z "$VECTOR_SEARCH" ]; then
       action: replace
       target_label: instance
       replacement: '\${1}'
+    - source_labels: [cluster]
+      regex: '^$'
+      target_label: cluster
+      replacement: ${DEFAULT_CLUSTER_YAML}
       "
 	echo "$__target" >>"$BASE_DIR"/prometheus.yml
 fi

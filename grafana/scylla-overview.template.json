@@ -144,7 +144,7 @@
                             {
                                 "class": "vertical_lcd",
                                 "spec/title": "Load",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "avg(scylla_reactor_utilization{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"} )"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "avg(scylla_reactor_utilization{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"} )"
                             },
                             {
                                 "class": "percentunit_panel",
@@ -153,7 +153,7 @@
                                 },
                                 "spec/title": "Disk Usage",
                                 "spec/description": "Disk percente usage",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "1-(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"})/(node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"})",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "1-(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\", cluster=\"$cluster\"})/(node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\", cluster=\"$cluster\"})",
                                 "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{dc}} {{rack}} {{instance}} {{mountpoint}}"
                             },
                             {
@@ -582,7 +582,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=~\"$cluster\"}, dc)"
+                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=\"$cluster\"}, dc)"
                         }
                     },
                     "regex": "",
@@ -617,7 +617,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=~\"$cluster\", dc=~\"$dc\"}, rack)"
+                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=\"$cluster\", dc=~\"$dc\"}, rack)"
                         }
                     },
                     "regex": "",
@@ -652,7 +652,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "node_filesystem_avail_bytes"
+                            "__legacyStringValue": "node_filesystem_avail_bytes{cluster=\"$cluster\"}"
                         }
                     },
                     "regex": "/mountpoint=\"([^\"]*)\".*/",
@@ -687,7 +687,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "node_filesystem_avail_bytes"
+                            "__legacyStringValue": "node_filesystem_avail_bytes{cluster=\"$cluster\"}"
                         }
                     },
                     "regex": "/mountpoint=\"([^\"]*)\".*/",
@@ -723,13 +723,13 @@
                         },
                         "spec": {
                             "qryType": 1,
-                            "query": "label_values(scylla_scylladb_current_version,cluster_name)"
+                            "query": "label_values(scylla_scylladb_current_version{cluster=\"$cluster\"},cluster_name)"
                         }
                     },
                     "regex": "",
                     "regexApplyTo": "value",
                     "sort": "alphabeticalAsc",
-                    "definition": "label_values(scylla_scylladb_current_version,cluster_name)",
+                    "definition": "label_values(scylla_scylladb_current_version{cluster=\"$cluster\"},cluster_name)",
                     "options": [],
                     "multi": false,
                     "includeAll": false,
@@ -757,13 +757,13 @@
                         },
                         "spec": {
                             "qryType": 1,
-                            "query": "label_values(scylla_scylladb_current_version,account_name)"
+                            "query": "label_values(scylla_scylladb_current_version{cluster=\"$cluster\"},account_name)"
                         }
                     },
                     "regex": "",
                     "regexApplyTo": "value",
                     "sort": "alphabeticalAsc",
-                    "definition": "label_values(scylla_scylladb_current_version,account_name)",
+                    "definition": "label_values(scylla_scylladb_current_version{cluster=\"$cluster\"},account_name)",
                     "options": [],
                     "multi": false,
                     "includeAll": false,
@@ -790,7 +790,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(scylla_scheduler_runtime_ms{cluster=~\"$cluster\", group=~\"sl:.*|commitlog\", group!=\"sl:driver\"},group)"
+                            "__legacyStringValue": "label_values(scylla_scheduler_runtime_ms{cluster=\"$cluster\", group=~\"sl:.*|commitlog\", group!=\"sl:driver\"},group)"
                         }
                     },
                     "regex": "",
@@ -895,14 +895,14 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "query": "query_result(count(up{job=\"scylla\"}) by (dc))",
+                            "query": "query_result(count(up{job=\"scylla\", cluster=\"$cluster\"}) by (dc))",
                             "refId": "StandardVariableQuery"
                         }
                     },
                     "regex": "/(?<dc>\\{dc=\"[^\"]+\".* \\d+) .*/",
                     "regexApplyTo": "value",
                     "sort": "alphabeticalAsc",
-                    "definition": "query_result(count(up{job=\"scylla\"}) by (dc))",
+                    "definition": "query_result(count(up{job=\"scylla\", cluster=\"$cluster\"}) by (dc))",
                     "options": [],
                     "multi": true,
                     "includeAll": true,

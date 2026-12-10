@@ -174,8 +174,9 @@ Options:
   --enable-protobuf              - [Deprecated]If set, enable the experimental Prometheus Protobuf with Native histograms support.
   --native-histogram             - If set, enable the Prometheus Protobuf with Native histograms support.
   --scrap [scrap duration]       - Change the default Prometheus scrap duration. Duration is in seconds.
-  --cluster-label label          - Set the cluster label on Prometheus's and Grafana's own metrics, and as
-                                   an external label. Use it only when the monitor serves one cluster, with
+  --cluster-label label          - Set the cluster label on Prometheus's and Grafana's own metrics, as an
+                                   external label, and on targets that have no cluster label (my-cluster
+                                   without it). Use it only when the monitor serves one cluster, with
                                    the cluster label of its targets as the value.
   --vector-store path/to/file.yml - [depricated] see vector-search
   --vector-search path/to/file.yml- Specifiy a vector search target file, the file should contain a list of vector search servers.

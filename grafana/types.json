@@ -596,7 +596,7 @@
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "avg((scylla_coordinator_write_latency_summary{quantile=\"0.5\", by=\"cluster\", cluster=~\"$cluster|^$\",scheduling_group_name=~\"sl:.*\"} or scylla_storage_proxy_coordinator_write_latency_summary{quantile=\"0.5\", by=\"cluster\", cluster=~\"$cluster|^$\",scheduling_group_name=~\"sl:.*\"})>0)",
+            "spec/query/spec/expr": "avg((scylla_coordinator_write_latency_summary{quantile=\"0.5\", by=\"cluster\", cluster=\"$cluster\",scheduling_group_name=~\"sl:.*\"} or scylla_storage_proxy_coordinator_write_latency_summary{quantile=\"0.5\", by=\"cluster\", cluster=\"$cluster\",scheduling_group_name=~\"sl:.*\"})>0)",
             "spec/query/spec/legendFormat": "Avg Write Latency",
             "spec/query/spec/instant": false,
             "spec/query/spec/range": true
@@ -604,7 +604,7 @@
          {
             "class": "panel_query",
             "spec/refId": "C",
-            "spec/query/spec/expr": "avg((scylla_coordinator_write_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|^$\",scheduling_group_name=~\"sl:.*\"} or scylla_storage_proxy_coordinator_write_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|^$\",scheduling_group_name=~\"sl:.*\"})>0)",
+            "spec/query/spec/expr": "avg((scylla_coordinator_write_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=\"$cluster\",scheduling_group_name=~\"sl:.*\"} or scylla_storage_proxy_coordinator_write_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=\"$cluster\",scheduling_group_name=~\"sl:.*\"})>0)",
             "spec/query/spec/legendFormat": "P99 Write Latency",
             "spec/query/spec/instant": false,
             "spec/query/spec/range": true
@@ -651,7 +651,7 @@
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "avg((scylla_coordinator_read_latency_summary{quantile=\"0.5\", by=\"cluster\", cluster=~\"$cluster|^$\",scheduling_group_name=~\"sl:.*\"} or scylla_storage_proxy_coordinator_read_latency_summary{quantile=\"0.5\", by=\"cluster\", cluster=~\"$cluster|^$\",scheduling_group_name=~\"sl:.*\"})>0)",
+            "spec/query/spec/expr": "avg((scylla_coordinator_read_latency_summary{quantile=\"0.5\", by=\"cluster\", cluster=\"$cluster\",scheduling_group_name=~\"sl:.*\"} or scylla_storage_proxy_coordinator_read_latency_summary{quantile=\"0.5\", by=\"cluster\", cluster=\"$cluster\",scheduling_group_name=~\"sl:.*\"})>0)",
             "spec/query/spec/legendFormat": "Avg Read Latency",
             "spec/query/spec/instant": false,
             "spec/query/spec/range": true
@@ -659,7 +659,7 @@
          {
             "class": "panel_query",
             "spec/refId": "C",
-            "spec/query/spec/expr": "avg((scylla_coordinator_read_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|^$\",scheduling_group_name=~\"sl:.*\"} or scylla_storage_proxy_coordinator_read_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|^$\",scheduling_group_name=~\"sl:.*\"})>0)",
+            "spec/query/spec/expr": "avg((scylla_coordinator_read_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=\"$cluster\",scheduling_group_name=~\"sl:.*\"} or scylla_storage_proxy_coordinator_read_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=\"$cluster\",scheduling_group_name=~\"sl:.*\"})>0)",
             "spec/query/spec/legendFormat": "P99 Read Latency",
             "spec/query/spec/instant": false,
             "spec/query/spec/range": true
@@ -717,7 +717,7 @@
       "data/spec/queries": [
          {
             "class": "panel_query",
-            "spec/query/spec/expr": "sum(rate(scylla_alternator_op_latency_sum{cluster=~\"$cluster\"}[$__rate_interval])) by (op)/sum(rate(scylla_alternator_op_latency_count{cluster=~\"$cluster|^$\"}[$__rate_interval])>0) by (op)",
+            "spec/query/spec/expr": "sum(rate(scylla_alternator_op_latency_sum{cluster=\"$cluster\"}[$__rate_interval])) by (op)/sum(rate(scylla_alternator_op_latency_count{cluster=\"$cluster\"}[$__rate_interval])>0) by (op)",
             "spec/query/spec/legendFormat": "{{op}}"
          }
       ],
@@ -748,13 +748,13 @@
       "data/spec/queries": [
          {
             "class": "panel_query",
-            "spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(scylla_alternator_table_op_latency_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op!~\"Batch.*\"}[$__rate_interval])>0) by (op, le))",
+            "spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(scylla_alternator_table_op_latency_bucket{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op!~\"Batch.*\"}[$__rate_interval])>0) by (op, le))",
             "spec/query/spec/legendFormat": "{{op}}"
          },
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"}[$__rate_interval])) by (op, le)) >= 0",
+            "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=\"$cluster\", op=~\"Batch.*\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=\"$cluster\", op=~\"Batch.*\"}[$__rate_interval])) by (op, le)) >= 0",
             "spec/query/spec/legendFormat": "{{op}}"
          }
       ],
@@ -1831,14 +1831,14 @@
       "spec/data/spec/queries": [
          {
             "class": "panel_query",
-            "spec/query/spec/expr": "sum(scylla_column_family_live_sstable{ks=\"$ks\", cf=~\"$table\"}) by(ks,cf)",
+            "spec/query/spec/expr": "sum(scylla_column_family_live_sstable{ks=\"$ks\", cf=~\"$table\", cluster=\"$cluster\"}) by(ks,cf)",
             "spec/query/spec/legendFormat": "__auto",
             "spec/query/spec/format": "table"
          },
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "sum(rate(scylla_column_family_write_latency_count{ks=\"$ks\", cf=~\"$table\"}[1m])) by( ks,cf)",
+            "spec/query/spec/expr": "sum(rate(scylla_column_family_write_latency_count{ks=\"$ks\", cf=~\"$table\", cluster=\"$cluster\"}[1m])) by( ks,cf)",
             "spec/query/spec/legendFormat": "__auto",
             "spec/query/spec/format": "table"
          },
@@ -1859,7 +1859,7 @@
          {
             "class": "panel_query",
             "spec/refId": "E",
-            "spec/query/spec/expr": "sum(rate(scylla_column_family_read_latency_count{ks=\"$ks\", cf=~\"$table\"}[1m])) by( ks,cf)",
+            "spec/query/spec/expr": "sum(rate(scylla_column_family_read_latency_count{ks=\"$ks\", cf=~\"$table\", cluster=\"$cluster\"}[1m])) by( ks,cf)",
             "spec/query/spec/legendFormat": "__auto",
             "spec/query/spec/format": "table"
          },
@@ -1887,14 +1887,14 @@
          {
             "class": "panel_query",
             "spec/refId": "I",
-            "spec/query/spec/expr": "max_over_time(sum(rate(scylla_column_family_write_latency_count{ks=\"$ks\", cf=~\"$table\"}[1m])) by(cf)[24h:])",
+            "spec/query/spec/expr": "max_over_time(sum(rate(scylla_column_family_write_latency_count{ks=\"$ks\", cf=~\"$table\", cluster=\"$cluster\"}[1m])) by(cf)[24h:])",
             "spec/query/spec/legendFormat": "__auto",
             "spec/query/spec/format": "table"
          },
          {
             "class": "panel_query",
             "spec/refId": "J",
-            "spec/query/spec/expr": "max_over_time(sum(rate(scylla_column_family_read_latency_count{ks=\"$ks\", cf=~\"$table\"}[1m])) by(cf)[24h:])",
+            "spec/query/spec/expr": "max_over_time(sum(rate(scylla_column_family_read_latency_count{ks=\"$ks\", cf=~\"$table\", cluster=\"$cluster\"}[1m])) by(cf)[24h:])",
             "spec/query/spec/legendFormat": "__auto",
             "spec/query/spec/format": "table"
          },
@@ -2110,14 +2110,14 @@
       "spec/data/spec/queries": [
          {
             "class": "panel_query",
-            "spec/query/spec/expr": "sum(scylla_column_family_live_sstable{}) by(ks)",
+            "spec/query/spec/expr": "sum(scylla_column_family_live_sstable{cluster=\"$cluster\"}) by(ks)",
             "spec/query/spec/legendFormat": "__auto",
             "spec/query/spec/format": "table"
          },
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "sum(rate(scylla_column_family_write_latency_count{ks=\"$ks\"}[1m])) by( ks)",
+            "spec/query/spec/expr": "sum(rate(scylla_column_family_write_latency_count{ks=\"$ks\", cluster=\"$cluster\"}[1m])) by( ks)",
             "spec/query/spec/legendFormat": "__auto",
             "spec/query/spec/format": "table"
          },
@@ -2788,7 +2788,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "sum(rate(scylla_alternator_table_operation{ks=~\"alternator_.*\"}[10m])) by (cf)",
+                     "expr": "sum(rate(scylla_alternator_table_operation{ks=~\"alternator_.*\", cluster=\"$cluster\"}[10m])) by (cf)",
                      "instant": true,
                      "format": "table",
                      "range": false,
@@ -2810,7 +2810,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "sum(scylla_column_family_total_disk_space{ks=~\"alternator_.*\"}) by (cf)",
+                     "expr": "sum(scylla_column_family_total_disk_space{ks=~\"alternator_.*\", cluster=\"$cluster\"}) by (cf)",
                      "instant": true,
                      "range": false,
                      "format": "table",
@@ -2832,7 +2832,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": " ((sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\"}[2m])) by (cf) < 1)*0 or on(cf) histogram_quantile(0.5, sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\"}[2m])) by (cf, le))) ",
+                     "expr": " ((sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\", cluster=\"$cluster\"}[2m])) by (cf) < 1)*0 or on(cf) histogram_quantile(0.5, sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\", cluster=\"$cluster\"}[2m])) by (cf, le))) ",
                      "instant": true,
                      "format": "table",
                      "range": false,
@@ -2854,7 +2854,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": " ((sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\"}[2m])) by (cf) < 1)*0 or on(cf) histogram_quantile(0.95, sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\"}[2m])) by (cf, le))) ",
+                     "expr": " ((sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\", cluster=\"$cluster\"}[2m])) by (cf) < 1)*0 or on(cf) histogram_quantile(0.95, sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\", cluster=\"$cluster\"}[2m])) by (cf, le))) ",
                      "instant": true,
                      "range": false,
                      "format": "table",
@@ -2876,7 +2876,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": " ((sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\"}[2m])) by (cf) < 1)*0 or on(cf) histogram_quantile(0.99, sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\"}[2m])) by (cf, le))) ",
+                     "expr": " ((sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\", cluster=\"$cluster\"}[2m])) by (cf) < 1)*0 or on(cf) histogram_quantile(0.99, sum(rate(scylla_alternator_table_op_latency_bucket{ks=~\"alternator_.*\", cluster=\"$cluster\"}[2m])) by (cf, le))) ",
                      "instant": true,
                      "range": false,
                      "format": "table",
@@ -2898,7 +2898,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "sum(increase(scylla_alternator_table_wcu_total{ks=~\"alternator_.*\"}[$__range])) by (cf)",
+                     "expr": "sum(increase(scylla_alternator_table_wcu_total{ks=~\"alternator_.*\", cluster=\"$cluster\"}[$__range])) by (cf)",
                      "instant": true,
                      "range": false,
                      "format": "table",
@@ -2920,7 +2920,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "sum(increase(scylla_alternator_table_rcu_total{ks=~\"alternator_.*\"}[$__range])) by (cf)",
+                     "expr": "sum(increase(scylla_alternator_table_rcu_total{ks=~\"alternator_.*\", cluster=\"$cluster\"}[$__range])) by (cf)",
                      "instant": true,
                      "range": false,
                      "format": "table",
@@ -3719,7 +3719,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "avg(scylla_reactor_utilization{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"} ) by (instance)",
+                     "expr": "avg(scylla_reactor_utilization{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"} ) by (instance)",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3740,7 +3740,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "sum(rate(scylla_reactor_aio_errors{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by (instance)",
+                     "expr": "sum(rate(scylla_reactor_aio_errors{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by (instance)",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3761,7 +3761,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "sum(errors:nodes_total{cluster=~\"$cluster\", dc=~\"$dc\"}) by (instance) >bool 0 and on (instance) scylla_scylladb_current_version{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
+                     "expr": "sum(errors:nodes_total{cluster=\"$cluster\", dc=~\"$dc\"}) by (instance) >bool 0 and on (instance) scylla_scylladb_current_version{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3803,7 +3803,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "max without (mountpoint, device, fstype) (100-100*node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"})",
+                     "expr": "max without (mountpoint, device, fstype) (100-100*node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\", cluster=\"$cluster\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\", cluster=\"$cluster\"})",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3824,7 +3824,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "avg(scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.5\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\",op=~\"GetItem|PutItem|UpdateItem|DeleteItem\"}) by (instance)",
+                     "expr": "avg(scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.5\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",op=~\"GetItem|PutItem|UpdateItem|DeleteItem\"}) by (instance)",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3845,7 +3845,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\",op=\"GetItem\"}",
+                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",op=\"GetItem\"}",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3866,7 +3866,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\",op=\"PutItem\"}",
+                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",op=\"PutItem\"}",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3887,7 +3887,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\",op=\"UpdateItem\"}",
+                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",op=\"UpdateItem\"}",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3908,7 +3908,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\",op=\"DeleteItem\"}",
+                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",op=\"DeleteItem\"}",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3929,7 +3929,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\",op=\"BatchGetItem\"}",
+                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",op=\"BatchGetItem\"}",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3950,7 +3950,7 @@
                      "name": "prometheus"
                   },
                   "spec": {
-                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\",op=\"BatchWriteItem\"}",
+                     "expr": "scylla_alternator_op_latency_summary{by=\"instance\", quantile=\"0.99\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\",op=\"BatchWriteItem\"}",
                      "instant": true,
                      "format": "table",
                      "range": false
@@ -3968,14 +3968,14 @@
       "spec/data/spec/queries": [
          {
             "class": "panel_query",
-            "spec/query/spec/expr": "count(scylla_scylladb_current_version ) by (dc)",
+            "spec/query/spec/expr": "count(scylla_scylladb_current_version{cluster=\"$cluster\"}) by (dc)",
             "spec/query/spec/format": "table",
             "spec/query/spec/legendFormat": "nodes"
          },
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "count(scylla_reactor_utilization) by (dc)",
+            "spec/query/spec/expr": "count(scylla_reactor_utilization{cluster=\"$cluster\"}) by (dc)",
             "spec/query/spec/format": "table",
             "spec/query/spec/legendFormat": "cores"
          },
@@ -4156,7 +4156,7 @@
                "queries": [
                   {
                      "class": "panel_query",
-                     "spec/query/spec/expr": "bottomk(20, node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", job=~\"node_exporter.*\", instance=~\"$node\"}/node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", job=~\"node_exporter.*\", instance=~\"$node\"}<0.11)",
+                     "spec/query/spec/expr": "bottomk(20, node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", job=~\"node_exporter.*\", instance=~\"$node\", cluster=\"$cluster\"}/node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", job=~\"node_exporter.*\", instance=~\"$node\", cluster=\"$cluster\"}<0.11)",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   }
@@ -4307,21 +4307,21 @@
                "queries": [
                   {
                      "class": "panel_query",
-                     "spec/query/spec/expr": "label_join(label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\") * on(instance, device) group_left(model) node_disk_info or on(instance, mountpoint) label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\")",
+                     "spec/query/spec/expr": "label_join(label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\") * on(instance, device) group_left(model) node_disk_info{cluster=\"$cluster\"} or on(instance, mountpoint) label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\")",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   },
                   {
                      "class": "panel_query",
                      "spec/refId": "B",
-                     "spec/query/spec/expr": "1- (label_join(label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}/node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
+                     "spec/query/spec/expr": "1- (label_join(label_replace(node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}/node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   },
                   {
                      "class": "panel_query",
                      "spec/refId": "C",
-                     "spec/query/spec/expr": "(label_join(label_replace(node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}-node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
+                     "spec/query/spec/expr": "(label_join(label_replace(node_filesystem_size_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}-node_filesystem_avail_bytes{fstype!~\"tmpfs|devtmpfs|ramfs|squashfs|overlay|iso9660\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}, \"device\", \"$1\", \"device\", \"/dev/(.*)\"), \"instance_device\", \":\", \"instance\", \"mountpoint\"))",
                      "spec/query/spec/legendFormat": "__auto",
                      "spec/query/spec/format": "table"
                   }
@@ -4570,7 +4570,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "avg(scylla_reactor_utilization{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"} ) by (instance)",
+                              "expr": "avg(scylla_reactor_utilization{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"} ) by (instance)",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4592,7 +4592,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "sum(rate(scylla_reactor_aio_errors{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by (instance)",
+                              "expr": "sum(rate(scylla_reactor_aio_errors{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by (instance)",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4614,7 +4614,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "sum(errors:nodes_total{cluster=~\"$cluster\", dc=~\"$dc\"}) by (instance) >bool 0 and on (instance) scylla_scylladb_current_version{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
+                              "expr": "sum(errors:nodes_total{cluster=\"$cluster\", dc=~\"$dc\"}) by (instance) >bool 0 and on (instance) scylla_scylladb_current_version{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4636,7 +4636,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "sum by (instance) (label_replace(sum(cql:non_system_prepared1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1, \"term\", \"prepared\", \"\", \"\") or label_replace(sum(rate(scylla_cql_reverse_queries{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by (instance) >bool 1, \"term\", \"reverse\", \"\", \"\") or label_replace(sum(cql:non_paged_no_system1m{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1, \"term\", \"non_paged\", \"\", \"\")) and on (instance) scylla_scylladb_current_version{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
+                              "expr": "sum by (instance) (label_replace(sum(cql:non_system_prepared1m{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1, \"term\", \"prepared\", \"\", \"\") or label_replace(sum(rate(scylla_cql_reverse_queries{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by (instance) >bool 1, \"term\", \"reverse\", \"\", \"\") or label_replace(sum(cql:non_paged_no_system1m{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack|\"}) by (instance) >bool 1, \"term\", \"non_paged\", \"\", \"\")) and on (instance) scylla_scylladb_current_version{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4658,7 +4658,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "max without (mountpoint, device, fstype) (100-100*node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"})",
+                              "expr": "max without (mountpoint, device, fstype) (100-100*node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\", cluster=\"$cluster\"}/node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\", cluster=\"$cluster\"})",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4702,7 +4702,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "count(scylla_reactor_utilization{cluster=~\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"} ) by (instance)",
+                              "expr": "count(scylla_reactor_utilization{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"} ) by (instance)",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -4724,7 +4724,7 @@
                               "name": "prometheus"
                            },
                            "spec": {
-                              "expr": "sum without (mountpoint, device, fstype) (node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\"} - node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\"})",
+                              "expr": "sum without (mountpoint, device, fstype) (node_filesystem_size_bytes{mountpoint=~\"$mount_point\", dc=~\"$dc\", rack=~\"$rack\", cluster=\"$cluster\"} - node_filesystem_avail_bytes{mountpoint=~\"$mount_point\",  dc=~\"$dc\", rack=~\"$rack\", cluster=\"$cluster\"})",
                               "format": "table",
                               "instant": true,
                               "interval": "",
@@ -5644,7 +5644,7 @@
       "spec/current/text": "/var/lib/scylla",
       "spec/current/value": "/var/lib/scylla",
       "spec/multi": true,
-      "spec/query/spec/__legacyStringValue": "node_filesystem_avail_bytes",
+      "spec/query/spec/__legacyStringValue": "node_filesystem_avail_bytes{cluster=\"$cluster\"}",
       "spec/regex": "/mountpoint=\"([^\"]*)\".*/",
       "spec/sort": "disabled"
    },
