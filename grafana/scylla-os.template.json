@@ -26,13 +26,13 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "panel_query",
-                                        "spec/query/spec/expr": "sum(node_filesystem_avail_bytes{mountpoint=~\"$os_usage_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"})",
+                                        "spec/query/spec/expr": "sum(node_filesystem_avail_bytes{mountpoint=~\"$os_usage_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"})",
                                         "spec/query/spec/legendFormat": "Free"
                                     },
                                     {
                                         "class": "panel_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "(sum(node_filesystem_size_bytes{mountpoint=~\"$os_usage_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"})-sum(node_filesystem_avail_bytes{mountpoint=~\"$os_usage_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}))",
+                                        "spec/query/spec/expr": "(sum(node_filesystem_size_bytes{mountpoint=~\"$os_usage_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"})-sum(node_filesystem_avail_bytes{mountpoint=~\"$os_usage_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}))",
                                         "spec/query/spec/legendFormat": "Used"
                                     }
                                 ],
@@ -71,7 +71,7 @@
                                         "span": 3,
                                         "class": "percentunit_panel",
                                         "spec/title": "Used disk by $by",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "1-sum(node_filesystem_avail_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])/sum(node_filesystem_size_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "1-sum(node_filesystem_avail_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}) by ([[by_cpu]])/sum(node_filesystem_size_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}) by ([[by_cpu]])"
                                     },
                                     {
                                         "span": 3,
@@ -80,12 +80,12 @@
                                         "spec/data/spec/queries": [
                                             {
                                                 "class": "graph_query",
-                                                "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])-sum(node_filesystem_avail_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
+                                                "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}) by ([[by_cpu]])-sum(node_filesystem_avail_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}) by ([[by_cpu]])"
                                             },
                                             {
                                                 "class": "graph_query",
                                                 "spec/refId": "B",
-                                                "spec/query/spec/expr": "sum(node_filesystem_size{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])-sum(node_filesystem_avail{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
+                                                "spec/query/spec/expr": "sum(node_filesystem_size{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}) by ([[by_cpu]])-sum(node_filesystem_avail{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}) by ([[by_cpu]])"
                                             }
                                         ]
                                     },
@@ -93,13 +93,13 @@
                                         "span": 3,
                                         "class": "bytes_panel",
                                         "spec/title": "Free Bytes by $by",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_filesystem_free_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_filesystem_free_bytes{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}) by ([[by_cpu]])"
                                     },
                                     {
                                         "span": 3,
                                         "class": "graph_panel",
                                         "spec/title": "Number of files by $by",
-                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_filesystem_files{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}- node_filesystem_files_free{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\"}) by ([[by_cpu]])"
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "sum(node_filesystem_files{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}- node_filesystem_files_free{mountpoint=~\"$os_mount_point\", instance=~\"$node\", job=~\"node_exporter.*\", cluster=\"$cluster\"}) by ([[by_cpu]])"
                                     }
                                 ],
                                 "hideHeader": true
@@ -116,7 +116,7 @@
                         "class": "query_variable_all",
                         "spec/name": "monitor_disk",
                         "spec/description": "Show only the selected disks.",
-                        "spec/query/spec/__legacyStringValue": "node_disk_read_bytes_total{job=~\"node_exporter.*\"}",
+                        "spec/query/spec/__legacyStringValue": "node_disk_read_bytes_total{job=~\"node_exporter.*\", cluster=\"$cluster\"}",
                         "spec/regex": "/.*device=\"([^\\\"]*)\".*/"
                     }
                 ],
@@ -233,7 +233,7 @@
                         "spec/current/isNone": true,
                         "spec/current/text": "None",
                         "spec/multi": true,
-                        "spec/query/spec/__legacyStringValue": "node_network_receive_packets_total",
+                        "spec/query/spec/__legacyStringValue": "node_network_receive_packets_total{cluster=\"$cluster\"}",
                         "spec/regex": "/.*device=\"([^\\\"]*)\".*/",
                         "spec/sort": "disabled"
                     }
@@ -1138,7 +1138,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(node_filesystem_avail_bytes{cluster=~\"$cluster\"}, dc)"
+                            "__legacyStringValue": "label_values(node_filesystem_avail_bytes{cluster=\"$cluster\"}, dc)"
                         }
                     },
                     "regex": "",
@@ -1173,7 +1173,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(node_filesystem_avail_bytes{cluster=~\"$cluster\", dc=~\"$dc\"}, rack)"
+                            "__legacyStringValue": "label_values(node_filesystem_avail_bytes{cluster=\"$cluster\", dc=~\"$dc\"}, rack)"
                         }
                     },
                     "regex": "",
@@ -1287,13 +1287,13 @@
                         },
                         "spec": {
                             "qryType": 1,
-                            "query": "label_values(scylla_scylladb_current_version,cluster_name)"
+                            "query": "label_values(scylla_scylladb_current_version{cluster=\"$cluster\"},cluster_name)"
                         }
                     },
                     "regex": "",
                     "regexApplyTo": "value",
                     "sort": "alphabeticalAsc",
-                    "definition": "label_values(scylla_scylladb_current_version,cluster_name)",
+                    "definition": "label_values(scylla_scylladb_current_version{cluster=\"$cluster\"},cluster_name)",
                     "options": [],
                     "multi": false,
                     "includeAll": false,
@@ -1321,13 +1321,13 @@
                         },
                         "spec": {
                             "qryType": 1,
-                            "query": "label_values(scylla_scylladb_current_version,account_name)"
+                            "query": "label_values(scylla_scylladb_current_version{cluster=\"$cluster\"},account_name)"
                         }
                     },
                     "regex": "",
                     "regexApplyTo": "value",
                     "sort": "alphabeticalAsc",
-                    "definition": "label_values(scylla_scylladb_current_version,account_name)",
+                    "definition": "label_values(scylla_scylladb_current_version{cluster=\"$cluster\"},account_name)",
                     "options": [],
                     "multi": false,
                     "includeAll": false,

@@ -38,13 +38,13 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\"})-sum(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\"})",
+                                        "spec/query/spec/expr": "sum(node_filesystem_size_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", cluster=\"$cluster\"})-sum(node_filesystem_avail_bytes{mountpoint=~\"$mount_point\", instance=~\"$node\", cluster=\"$cluster\"})",
                                         "spec/query/spec/legendFormat": "{{mountpoint}}"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "sum(node_filesystem_size{mountpoint=~\"$mount_point\", instance=~\"$node\"})-sum(node_filesystem_avail{mountpoint=~\"$mount_point\", instance=~\"$node\"})",
+                                        "spec/query/spec/expr": "sum(node_filesystem_size{mountpoint=~\"$mount_point\", instance=~\"$node\", cluster=\"$cluster\"})-sum(node_filesystem_avail{mountpoint=~\"$mount_point\", instance=~\"$node\", cluster=\"$cluster\"})",
                                         "spec/query/spec/legendFormat": "{{mountpoint}}"
                                     }
                                 ]
@@ -59,13 +59,13 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])>0) by (op)",
+                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])>0) by (op)",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", op!~\"Batch.*\"}[$__rate_interval])>0) by (op)",
+                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", op!~\"Batch.*\"}[$__rate_interval])>0) by (op)",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     }
                                 ]
@@ -83,13 +83,13 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"cluster\", cluster=~\"$cluster|$^\"} or on(op) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\"}[$__rate_interval])) by (op, le)) >= 0",
+                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"cluster\", cluster=\"$cluster\"} or on(op) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=\"$cluster\"}[$__rate_interval])) by (op, le)) >= 0",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"cluster\", cluster=~\"$cluster|$^\", op!~\"Batch.*\"} or on(op) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op!~\"Batch.*\"}[$__rate_interval])) by (op, le)) >= 0",
+                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"cluster\", cluster=\"$cluster\", op!~\"Batch.*\"} or on(op) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=\"$cluster\", op!~\"Batch.*\"}[$__rate_interval])) by (op, le)) >= 0",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     }
                                 ]
@@ -107,13 +107,13 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op!~\"Batch.*\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op!~\"Batch.*\"}[$__rate_interval])) by (op, le)) >= 0",
+                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=\"$cluster\", op!~\"Batch.*\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=\"$cluster\", op!~\"Batch.*\"}[$__rate_interval])) by (op, le)) >= 0",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\"}[$__rate_interval])) by (op, le)) >= 0",
+                                        "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=\"$cluster\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=\"$cluster\"}[$__rate_interval])) by (op, le)) >= 0",
                                         "spec/query/spec/legendFormat": "{{op}}"
                                     }
                                 ]
@@ -131,7 +131,7 @@
                         "spec/label": "Table",
                         "spec/description": "Show only the selected Alternator tables.",
                         "spec/multi": true,
-                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_table_operation{cluster=~\"$cluster|$^\"}, cf)"
+                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_table_operation{cluster=\"$cluster\"}, cf)"
                     },
                     {
                         "class": "query_variable_all",
@@ -139,7 +139,7 @@
                         "spec/label": "ops",
                         "spec/description": "Show only the selected Alternator operations. The batch operations are selected separately.",
                         "spec/allValue": "",
-                        "spec/query/spec/__legacyStringValue": "label_values({__name__=~\"scylla_alternator_table_operation|scylla_alternator_operation\", cluster=~\"$cluster|$^\", cf=~\"$alternator_table\", op!~\"Batch.*\"}, op)"
+                        "spec/query/spec/__legacyStringValue": "label_values({__name__=~\"scylla_alternator_table_operation|scylla_alternator_operation\", cluster=\"$cluster\", cf=~\"$alternator_table\", op!~\"Batch.*\"}, op)"
                     },
                     {
                         "class": "query_variable_all",
@@ -147,7 +147,7 @@
                         "spec/label": "ops_batch",
                         "spec/description": "Show only the selected Alternator batch operations.",
                         "spec/allValue": "",
-                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_operation{cluster=~\"$cluster|$^\", op=~\"Batch.*\"}, op)"
+                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_operation{cluster=\"$cluster\", op=~\"Batch.*\"}, op)"
                     },
                     {
                         "class": "query_variable",
@@ -157,7 +157,7 @@
                         "spec/current/text": "All",
                         "spec/current/value": "$__all",
                         "spec/includeAll": true,
-                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_table_op_latency_count{cluster=~\"$cluster|$^\", cf=~\"$alternator_table\"},op)",
+                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_table_op_latency_count{cluster=\"$cluster\", cf=~\"$alternator_table\"},op)",
                         "spec/refresh": "onDashboardLoad",
                         "spec/sort": "disabled"
                     }
@@ -186,20 +186,20 @@
                                 "span": 3,
                                 "class": "ops_panel",
                                 "spec/title": "Completed $latency_ops $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_table_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$latency_ops\"}[$__rate_interval])) by ([[by]], cf)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_table_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$latency_ops\"}[$__rate_interval])) by ([[by]], cf)"
                             },
                             {
                                 "span": 3,
                                 "class": "us_panel",
                                 "spec/title": "Average $latency_ops latency by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(scylla_alternator_table_op_latency_sum{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$latency_ops\"}[$__rate_interval])) by ([[by]], cf)/(sum(rate(scylla_alternator_table_op_latency_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$latency_ops\"}[$__rate_interval])) by ([[by]], cf) > 0)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(scylla_alternator_table_op_latency_sum{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$latency_ops\"}[$__rate_interval])) by ([[by]], cf)/(sum(rate(scylla_alternator_table_op_latency_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$latency_ops\"}[$__rate_interval])) by ([[by]], cf) > 0)"
                             },
                             {
                                 "span": 3,
                                 "repeat": "quantile",
                                 "class": "us_panel",
                                 "spec/title": "${quantile:text} $latency_ops latency by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(${quantile:raw}, sum(rate(scylla_alternator_table_op_latency_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$latency_ops\"}[$__rate_interval])) by ([[by]], cf, le))",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(${quantile:raw}, sum(rate(scylla_alternator_table_op_latency_bucket{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$latency_ops\"}[$__rate_interval])) by ([[by]], cf, le))",
                                 "conditionalRendering": {
                                     "class": "conditionalRendering_data"
                                 }
@@ -228,20 +228,20 @@
                                 "span": 3,
                                 "class": "ops_panel",
                                 "spec/title": "Completed $ops_batch $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops_batch\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops_batch\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "us_panel",
                                 "spec/title": "Average $ops_batch latency by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(scylla_alternator_op_latency_sum{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops_batch\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_op_latency_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops_batch\"}[$__rate_interval])) by ([[by]]) > 0)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(scylla_alternator_op_latency_sum{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops_batch\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_op_latency_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops_batch\"}[$__rate_interval])) by ([[by]]) > 0)"
                             },
                             {
                                 "span": 3,
                                 "repeat": "quantile",
                                 "class": "us_panel",
                                 "spec/title": "${quantile:text} $ops_batch latency by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"${quantile:raw}\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$ops_batch\"} or on([[by]]) histogram_quantile(${quantile:raw}, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops_batch\"}[$__rate_interval])) by ([[by]], le))",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"${quantile:raw}\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$ops_batch\"} or on([[by]]) histogram_quantile(${quantile:raw}, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops_batch\"}[$__rate_interval])) by ([[by]], le))",
                                 "conditionalRendering": {
                                     "class": "conditionalRendering_data"
                                 }
@@ -256,7 +256,7 @@
                                 "repeat": "ops",
                                 "class": "ops_panel",
                                 "spec/title": "Completed $ops $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_table_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops\"}[$__rate_interval])) by ([[by]], cf)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_table_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$ops\"}[$__rate_interval])) by ([[by]], cf)"
                             }
                         ],
                         "hideHeader": true
@@ -311,50 +311,50 @@
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "GetItem $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"GetItem\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"GetItem\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "PutItem $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"PutItem\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"PutItem\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "UpdateItem $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"UpdateItem\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"UpdateItem\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "DeleteItem $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DeleteItem\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DeleteItem\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "Query $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"Query\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"Query\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "Scan $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"Scan\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"Scan\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "single_histogram_panel",
                                 "spec/title": "BatchWriteItem histogram",
                                 "spec/description": "The number of items processed as a result of BatchWriteItem over the entire cluster and selected time range",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(increase(scylla_alternator_batch_item_count_histogram_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__range])) by (le)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(increase(scylla_alternator_batch_item_count_histogram_bucket{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__range])) by (le)"
                             },
                             {
                                 "span": 3,
                                 "class": "ops_panel",
                                 "spec/title": "BatchWriteItem $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
@@ -364,12 +364,12 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_batch_item_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])"
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_batch_item_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItemSize\"}[$__rate_interval])) by ([[by]])"
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItemSize\"}[$__rate_interval])) by ([[by]])"
                                     }
                                 ]
                             },
@@ -381,17 +381,17 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_batch_item_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])/$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])"
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_batch_item_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])/$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItemSize\"}[$__rate_interval])) by ([[by]])/$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])"
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItemSize\"}[$__rate_interval])) by ([[by]])/$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "C",
-                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_batch_item_count_histogram_sum{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_batch_item_count_histogram_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]]) > 0)"
+                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_batch_item_count_histogram_sum{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_batch_item_count_histogram_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchWriteItem\"}[$__rate_interval])) by ([[by]]) > 0)"
                                     }
                                 ]
                             },
@@ -400,13 +400,13 @@
                                 "class": "single_histogram_panel",
                                 "spec/title": "BatchGetItem histogram",
                                 "spec/description": "The number of items processed as a result of BatchGetItem over the entire cluster and selected time range",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(increase(scylla_alternator_batch_item_count_histogram_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__range])) by (le)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(increase(scylla_alternator_batch_item_count_histogram_bucket{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__range])) by (le)"
                             },
                             {
                                 "span": 3,
                                 "class": "ops_panel",
                                 "spec/title": "BatchGetItem $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
@@ -416,12 +416,12 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_batch_item_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])"
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_batch_item_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItemSize\"}[$__rate_interval])) by ([[by]])"
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItemSize\"}[$__rate_interval])) by ([[by]])"
                                     }
                                 ]
                             },
@@ -433,17 +433,17 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_batch_item_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])/$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])"
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_batch_item_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])/$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItemSize\"}[$__rate_interval])) by ([[by]])/$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])"
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItemSize\"}[$__rate_interval])) by ([[by]])/$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "C",
-                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_batch_item_count_histogram_sum{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_batch_item_count_histogram_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]]) > 0)"
+                                        "spec/query/spec/expr": "sum(rate(scylla_alternator_batch_item_count_histogram_sum{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_batch_item_count_histogram_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"BatchGetItem\"}[$__rate_interval])) by ([[by]]) > 0)"
                                     }
                                 ]
                             },
@@ -452,7 +452,7 @@
                                 "class": "ops_panel",
                                 "spec/title": "Expired Item Deleted $func by [[by]]",
                                 "spec/description": "The number of items deleted $func by their TTL",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_expiration_items_deleted{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_expiration_items_deleted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])"
                             }
                         ]
                     },
@@ -472,19 +472,19 @@
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "graph_query",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_filtered_rows_read_total{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])",
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_filtered_rows_read_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])",
                                         "spec/query/spec/legendFormat": "rows read $node $shard"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "B",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_filtered_rows_matched_total{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])",
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_filtered_rows_matched_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])",
                                         "spec/query/spec/legendFormat": "rows matched $node $shard"
                                     },
                                     {
                                         "class": "graph_query",
                                         "spec/refId": "C",
-                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_filtered_rows_dropped_total{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])",
+                                        "spec/query/spec/expr": "$func(rate(scylla_alternator_filtered_rows_dropped_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])",
                                         "spec/query/spec/legendFormat": "rows dropped $node $shard"
                                     }
                                 ]
@@ -494,7 +494,7 @@
                                 "class": "percent_panel",
                                 "spec/title": "Filtered rows dropped ratio",
                                 "spec/description": "The percentage of filtered rows that were dropped.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "100 * sum(rate(scylla_alternator_filtered_rows_dropped_total{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) / sum(rate(scylla_alternator_filtered_rows_read_total{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval]))"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "100 * sum(rate(scylla_alternator_filtered_rows_dropped_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) / sum(rate(scylla_alternator_filtered_rows_read_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval]))"
                             }
                         ]
                     },
@@ -526,7 +526,7 @@
                                         "spec/description": "The Alternator operations shown in the operation size panels.",
                                         "spec/name": "size_ops",
                                         "spec/label": "ops",
-                                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_table_operation_size_kb_count{cluster=~\"$cluster|$^\"}, op)"
+                                        "spec/query/spec/__legacyStringValue": "label_values(scylla_alternator_table_operation_size_kb_count{cluster=\"$cluster\"}, op)"
                                     }
                                 ],
                                 "tabs": [
@@ -540,21 +540,21 @@
                                                 "class": "kbytes_panel",
                                                 "spec/title": "Average operation size by [[by]]",
                                                 "spec/description": "The average size of items involved in Alternator operations.",
-                                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(scylla_alternator_table_operation_size_kb_sum{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$size_ops\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_table_operation_size_kb_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$size_ops\"}[$__rate_interval])) by ([[by]]) > 0)"
+                                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(scylla_alternator_table_operation_size_kb_sum{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$size_ops\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_table_operation_size_kb_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$size_ops\"}[$__rate_interval])) by ([[by]]) > 0)"
                                             },
                                             {
                                                 "span": 4,
                                                 "class": "kbytes_panel",
                                                 "spec/title": "95th percentile operation size by [[by]]",
                                                 "spec/description": "The P95 size of items involved in Alternator operations.",
-                                                "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(0.95, sum(rate(scylla_alternator_table_operation_size_kb_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$size_ops\"}[$__rate_interval])) by ([[by]], le))"
+                                                "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(0.95, sum(rate(scylla_alternator_table_operation_size_kb_bucket{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$size_ops\"}[$__rate_interval])) by ([[by]], le))"
                                             },
                                             {
                                                 "span": 4,
                                                 "class": "kbytes_panel",
                                                 "spec/title": "99th percentile operation size by [[by]]",
                                                 "spec/description": "The P99 size of items involved in Alternator operations.",
-                                                "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(scylla_alternator_table_operation_size_kb_bucket{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$size_ops\"}[$__rate_interval])) by ([[by]], le))"
+                                                "spec/data/spec/queries/0/spec/query/spec/expr": "histogram_quantile(0.99, sum(rate(scylla_alternator_table_operation_size_kb_bucket{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$size_ops\"}[$__rate_interval])) by ([[by]], le))"
                                             }
                                         ]
                                     }
@@ -591,25 +591,25 @@
                                 "span": 3,
                                 "class": "ops_panel",
                                 "spec/title": "Completed $alternator_latency_ops $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_op_latency_summary_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]]) or on () $func(rate(scylla_alternator_op_latency_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_op_latency_summary_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]]) or on () $func(rate(scylla_alternator_op_latency_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "us_panel",
                                 "spec/title": "Average $alternator_latency_ops latency by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.5\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_latency_ops\"} or on([[by]]) sum(rate(scylla_alternator_op_latency_sum{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_op_latency_count{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]]) > 0)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.5\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_latency_ops\"} or on([[by]]) sum(rate(scylla_alternator_op_latency_sum{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_op_latency_count{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]]) > 0)"
                             },
                             {
                                 "span": 3,
                                 "class": "us_panel",
                                 "spec/title": "95th percentile $alternator_latency_ops latency $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_latency_ops\"} or on([[by]]) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]], le))"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_latency_ops\"} or on([[by]]) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]], le))"
                             },
                             {
                                 "span": 3,
                                 "class": "us_panel",
                                 "spec/title": "99th percentile $alternator_latency_ops latency $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_latency_ops\"} or on([[by]]) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]], le))"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_latency_ops\"} or on([[by]]) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_latency_ops\"}[$__rate_interval])) by ([[by]], le))"
                             }
                         ],
                         "hideHeader": true
@@ -636,25 +636,25 @@
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "ListStreams $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"ListStreams\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"ListStreams\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "DescribeStream $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DescribeStream\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DescribeStream\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "GetShardIterator $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"GetShardIterator\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"GetShardIterator\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "GetRecords $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"GetRecords\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"GetRecords\"}[$__rate_interval])) by ([[by]])"
                             }
                         ]
                     }
@@ -681,25 +681,25 @@
                                 "span": 3,
                                 "class": "ops_panel",
                                 "spec/title": "Completed $alternator_streams_latency_ops $func by [[by]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_op_latency_summary_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]]) or on() $func(rate(scylla_alternator_op_latency_count{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_op_latency_summary_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]]) or on() $func(rate(scylla_alternator_op_latency_count{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "us_panel",
                                 "spec/title": "Average $alternator_streams_latency_ops latency by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.5\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_streams_latency_ops\"} or on([[by]]) sum(rate(scylla_alternator_op_latency_sum{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_op_latency_count{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]]) > 0)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.5\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_streams_latency_ops\"} or on([[by]]) sum(rate(scylla_alternator_op_latency_sum{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]])/(sum(rate(scylla_alternator_op_latency_count{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]]) > 0)"
                             },
                             {
                                 "span": 3,
                                 "class": "us_panel",
                                 "spec/title": "95th percentile $alternator_streams_latency_ops latency by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_streams_latency_ops\"} or on([[by]]) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]], le))"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.95\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_streams_latency_ops\"} or on([[by]]) histogram_quantile(0.95, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]], le))"
                             },
                             {
                                 "span": 3,
                                 "class": "us_panel",
                                 "spec/title": "99th percentile $alternator_streams_latency_ops latency by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_streams_latency_ops\"} or on([[by]]) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]], le))"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"$by\", instance=~\"[[node]]|${on_the_fly:raw}\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack|${on_the_fly:raw}\", shard=~\"[[shard]]|${on_the_fly:raw}\", op=\"$alternator_streams_latency_ops\"} or on([[by]]) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"$alternator_streams_latency_ops\"}[$__rate_interval])) by ([[by]], le))"
                             }
                         ],
                         "hideHeader": true
@@ -722,31 +722,31 @@
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "CreateTable $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"CreateTable\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"CreateTable\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "DeleteTable $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DeleteTable\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DeleteTable\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "DescribeTable $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DescribeTable\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DescribeTable\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "ListTables $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"ListTables\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"ListTables\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 4,
                                 "class": "ops_panel",
                                 "spec/title": "DescribeEndpoints $func by [[by]]",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DescribeEndpoints\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_operation{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\", op=\"DescribeEndpoints\"}[$__rate_interval])) by ([[by]])"
                             }
                         ]
                     },
@@ -776,63 +776,63 @@
                                 "class": "ops_panel",
                                 "spec/title": "Cache Hits $func by [[by]]",
                                 "spec/description": "Number of rows that were read from the cache, without needing to be fetched from storage.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_cache_row_hits{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_cache_row_hits{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "ops_panel",
                                 "spec/title": "Cache Misses $func by [[by]]",
                                 "spec/description": "Number of rows that were not present in the cache, and had to be fetched from storage.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_cache_row_misses{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_cache_row_misses{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "wps_panel",
                                 "spec/title": "Write Timeouts/s $func by [[by]]",
                                 "spec/description": "Requests that Scylla tried to write but timed out. Timeouts are counted in the node that received the request (the coordinator), not at the replicas.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(delta(scylla_storage_proxy_coordinator_write_timeouts{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(delta(scylla_storage_proxy_coordinator_write_timeouts{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]|$^\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "rps_panel",
                                 "spec/title": "Read Timeouts/s $func by [[by]]",
                                 "spec/description": "Requests that Scylla tried to read but timed out. Timeouts are counted in the node that received the request (the coordinator), not at the replicas.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(delta(scylla_storage_proxy_coordinator_read_timeouts{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(delta(scylla_storage_proxy_coordinator_read_timeouts{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "graph_panel",
                                 "spec/title": "HTTP Current Opened connections $func by [[by]]",
                                 "spec/description": "The current number of opened connections",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(scylla_httpd_connections_current{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]], service)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(scylla_httpd_connections_current{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]], service)"
                             },
                             {
                                 "span": 3,
                                 "class": "connectionsps_panel",
                                 "spec/title": "HTTP New connections $func by [[by]]",
                                 "spec/description": "Rate of new HTTP connections creation. High number may indicate a problem",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "round($func(rate(scylla_httpd_connections_total{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]], service))"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "round($func(rate(scylla_httpd_connections_total{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]], service))"
                             },
                             {
                                 "span": 3,
                                 "class": "requestsps_panel",
                                 "spec/title": "Blocked requests $func by [[by]]",
                                 "spec/description": "Requests that were blocked due to memory pressure.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_requests_blocked_memory{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_requests_blocked_memory{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "requestsps_panel",
                                 "spec/title": "Shed requests rate $func by [[by]]",
                                 "spec/description": "Rate Requests that were shed due to overload.",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_requests_shed{instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_requests_shed{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "span": 3,
                                 "class": "requestsps_panel",
                                 "spec/title": "HTTP Requests rate $func by [[by]]",
                                 "spec/description": "Rate of HTTP requests served by Alternator",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_httpd_requests_served{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]], service)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_httpd_requests_served{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]], service)"
                             },
                             {
                                 "span": 3,
@@ -843,14 +843,14 @@
                                 "class": "rps_panel",
                                 "spec/title": "HTTP Read errors $func by [[by]]",
                                 "spec/description": "Rate of errors while reading Alternator HTTP requests",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_httpd_read_errors{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]], service)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_httpd_read_errors{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]], service)"
                             },
                             {
                                 "span": 3,
                                 "class": "requestsps_panel",
                                 "spec/title": "HTTP Reply errors $func by [[by]]",
                                 "spec/description": "Rate of errors while replying to Alternator HTTP requests",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_httpd_reply_errors{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]], service)"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_httpd_reply_errors{service=~\"http.?-alternator\", instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]], service)"
                             }
                         ],
                         "hideHeader": true
@@ -870,7 +870,7 @@
                                 "class": "percentunit_panel",
                                 "spec/title": "Expression Cache hit ratio $func by [[by]]",
                                 "spec/description": "Alterantor expression cache",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_expression_cache_hits{cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]],expression)/($func(rate(scylla_alternator_expression_cache_hits{cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]],expression) + $func(rate(scylla_alternator_expression_cache_misses{cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]],expression))"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_expression_cache_hits{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]],expression)/($func(rate(scylla_alternator_expression_cache_hits{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]],expression) + $func(rate(scylla_alternator_expression_cache_misses{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]],expression))"
                             },
                             {
                                 "conditionalRendering": {
@@ -880,7 +880,7 @@
                                 "class": "graph_panel",
                                 "spec/title": "Expression Cache eviction rate $func by [[by]]",
                                 "spec/description": "Alterantor expression cache eviction rate",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_expression_cache_evictions{cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_expression_cache_evictions{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "conditionalRendering": {
@@ -890,7 +890,7 @@
                                 "class": "ops_panel",
                                 "spec/title": "Authentication failures $func by [[by]]",
                                 "spec/description": "Alternator authentication failures",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_authentication_failures{cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_authentication_failures{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
                             },
                             {
                                 "conditionalRendering": {
@@ -900,7 +900,7 @@
                                 "class": "ops_panel",
                                 "spec/title": "Authorization failures $func by [[by]]",
                                 "spec/description": "Alternator authorization failures",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_authorization_failures{cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$func(rate(scylla_alternator_authorization_failures{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"[[node]]\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])"
                             }
                         ],
                         "hideHeader": true
@@ -1005,7 +1005,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=~\"$cluster\"}, dc)"
+                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=\"$cluster\"}, dc)"
                         }
                     },
                     "regex": "",
@@ -1040,7 +1040,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=~\"$cluster\", dc=~\"$dc\"}, rack)"
+                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=\"$cluster\", dc=~\"$dc\"}, rack)"
                         }
                     },
                     "regex": "",
@@ -1075,7 +1075,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=~\"$cluster|$^\", dc=~\"$dc\", rack=~\"$rack\"}, instance)"
+                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}, instance)"
                         }
                     },
                     "regex": "",
@@ -1110,7 +1110,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "label_values(scylla_reactor_utilization,shard)"
+                            "__legacyStringValue": "label_values(scylla_reactor_utilization{cluster=\"$cluster\"},shard)"
                         }
                     },
                     "regex": "",
@@ -1145,7 +1145,7 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "__legacyStringValue": "node_filesystem_avail_bytes"
+                            "__legacyStringValue": "node_filesystem_avail_bytes{cluster=\"$cluster\"}"
                         }
                     },
                     "regex": "/mountpoint=\"([^\"]*)\".*/",
@@ -1385,12 +1385,12 @@
                             "name": "prometheus"
                         },
                         "spec": {
-                            "query": "scylla_alternator_total_operations{cluster=~\"$cluster|$^\"}",
+                            "query": "scylla_alternator_total_operations{cluster=\"$cluster\"}",
                             "refId": "StandardVariableQuery"
                         }
                     },
                     "regex": "/^(scylla_alternator_total_operations)/",
-                    "definition": "scylla_alternator_total_operations{cluster=~\"$cluster|$^\"}",
+                    "definition": "scylla_alternator_total_operations{cluster=\"$cluster\"}",
                     "sort": "disabled",
                     "current": {
                         "text": "",
@@ -1403,25 +1403,25 @@
                 "class": "hidden_query_variable",
                 "spec/name": "alternator_filtered_read",
                 "spec/label": "alternator_filtered_read",
-                "spec/query/spec/__legacyStringValue": "query_result(sum(scylla_alternator_filtered_rows_read_total{cluster=~\"$cluster|$^\"}) > 0)"
+                "spec/query/spec/__legacyStringValue": "query_result(sum(scylla_alternator_filtered_rows_read_total{cluster=\"$cluster\"}) > 0)"
             },
             {
                 "class": "hidden_query_variable",
                 "spec/name": "alternator_operation_size",
                 "spec/label": "alternator_operation_size",
-                "spec/query/spec/__legacyStringValue": "query_result(sum(scylla_alternator_table_operation_size_kb_count{cluster=~\"$cluster|$^\"}))"
+                "spec/query/spec/__legacyStringValue": "query_result(sum(scylla_alternator_table_operation_size_kb_count{cluster=\"$cluster\"}))"
             },
             {
                 "class": "hidden_query_variable",
                 "spec/name": "alternator_table_op_latency",
                 "spec/label": "alternator_table_op_latency",
-                "spec/query/spec/__legacyStringValue": "query_result(sum(scylla_alternator_table_op_latency_count{cluster=~\"$cluster|$^\"}))"
+                "spec/query/spec/__legacyStringValue": "query_result(sum(scylla_alternator_table_op_latency_count{cluster=\"$cluster\"}))"
             },
             {
                 "class": "hidden_query_variable",
                 "spec/name": "alternator_op_latency_summary",
                 "spec/label": "alternator_op_latency_summary",
-                "spec/query/spec/__legacyStringValue": "query_result(sum(scylla_alternator_op_latency_summary_count{cluster=~\"$cluster|$^\"}) unless sum(scylla_alternator_table_op_latency_count{cluster=~\"$cluster|$^\"}))"
+                "spec/query/spec/__legacyStringValue": "query_result(sum(scylla_alternator_op_latency_summary_count{cluster=\"$cluster\"}) unless sum(scylla_alternator_table_op_latency_count{cluster=\"$cluster\"}))"
             },
             {
                 "class": "drr_variable"
