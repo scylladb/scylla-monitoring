@@ -754,7 +754,7 @@
          {
             "class": "panel_query",
             "spec/refId": "B",
-            "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"}[$__rate_interval])>0) by (op, le))",
+            "spec/query/spec/expr": "scylla_alternator_op_latency_summary{quantile=\"0.99\", by=\"cluster\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"} or on(op) histogram_quantile(0.99, sum(rate(scylla_alternator_op_latency_bucket{cluster!~\".*${on_the_fly:raw}\", cluster=~\"$cluster|$^\", op=~\"Batch.*\"}[$__rate_interval])) by (op, le)) >= 0",
             "spec/query/spec/legendFormat": "{{op}}"
          }
       ],
@@ -5444,7 +5444,7 @@
    },
    "annotation_manager_task": {
       "class": "annotation_restart",
-      "spec/query/spec/expr": "delta(scylla_manager_scheduler_run_indicator{type=~\"repair|tablet_repair|backup\"}[$__rate_interval])>0 and on(cluster, exported_cluster) (scylla_manager_cluster_name{name=\"$cluster\"} or scylla_manager_cluster_name{cluster=\"$cluster\"} unless on(cluster) scylla_manager_cluster_name{name=\"$cluster\"})",
+      "spec/query/spec/expr": "max_over_time(scylla_manager_scheduler_run_indicator{type=~\"repair|tablet_repair|backup\"}[$__rate_interval])>0 and on(cluster, exported_cluster) (scylla_manager_cluster_name{name=\"$cluster\"} or scylla_manager_cluster_name{cluster=\"$cluster\"} unless on(cluster) scylla_manager_cluster_name{name=\"$cluster\"})",
       "spec/name": "Manager Task Running",
       "spec/legacyOptions/titleFormat": "Running",
       "spec/legacyOptions/tagKeys": "type",
