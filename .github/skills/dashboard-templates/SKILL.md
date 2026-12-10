@@ -149,6 +149,10 @@ layout that `base_row` uses:
 A metric that exists but is flat still returns data, so the panel stays; only
 an absent metric hides it. Example: `grafana/scylla-vector-search.template.json`.
 
+An auto grid gives the panels equal widths, and a hidden panel leaves empty
+space in the row. Both are accepted: move such panels to their own auto-grid
+row if the other panels of the row need fixed widths.
+
 ### Section: hide when a hidden variable is empty
 
 Grafana evaluates data conditions only for panels. To hide a row, section or
@@ -212,7 +216,9 @@ nothing, the whole expression returns nothing.
 
 ## Layout conventions
 
-- A row is 12 `span` units; the panel widths in a row add up to a full row.
+- A row is 12 `span` units. Prefer panel widths that fill the row, but a
+  partly filled row is fine. Hiding a panel that has no data comes first: do
+  not keep a panel that shows "No data" to keep the row full.
 - Section header: a `hideHeader` row with `"gridPos/h": 2` holding a
   `plain_text` panel with
   `<h1 style="color:#5780C1; border-bottom: 3px solid #5780C1;">Name</h1>`.
