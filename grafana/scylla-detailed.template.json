@@ -995,31 +995,114 @@
                         ]
                     },
                     {
-                        "class": "row",
-                        "panels": [
+                        "title": "Memory",
+                        "rows": [
                             {
-                                "span": 4,
-                                "class": "bytes_panel",
-                                "spec/title": "LSA total memory $func by [[by]]",
-                                "spec/description": "scylla_lsa_total_space_bytes",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_lsa_total_space_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                                "class": "row",
+                                "hideHeader": true,
+                                "panels": [
+                                    {
+                                        "span": 4,
+                                        "class": "bytes_panel",
+                                        "spec/title": "LSA total memory $func by [[by]]",
+                                        "spec/description": "scylla_lsa_total_space_bytes",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_lsa_total_space_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                                    },
+                                    {
+                                        "span": 4,
+                                        "class": "bytes_panel",
+                                        "spec/title": "Non-LSA used memory $func by [[by]]",
+                                        "spec/description": "scylla_lsa_non_lsa_used_space_bytes",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_lsa_non_lsa_used_space_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                                    },
+                                    {
+                                        "span": 4,
+                                        "class": "percentunit_panel",
+                                        "spec/title": "Bloom Filter memory usage (percentage )",
+                                        "spec/description": "Bloom filter should take a small percentage of the total memory.\n\nscylla_sstables_bloom_filter_memory_size",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_sstables_bloom_filter_memory_size{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]])/$func(scylla_memory_total_memory{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                                    }
+                                ]
                             },
                             {
-                                "span": 4,
-                                "class": "bytes_panel",
-                                "spec/title": "Non-LSA used memory $func by [[by]]",
-                                "spec/description": "scylla_lsa_non_lsa_used_space_bytes",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_lsa_non_lsa_used_space_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                                "class": "row",
+                                "hideHeader": true,
+                                "layout": {
+                                    "class": "auto_grid_layout"
+                                },
+                                "panels": [
+                                    {
+                                        "conditionalRendering": {
+                                            "class": "conditionalRendering_data"
+                                        },
+                                        "class": "us_panel",
+                                        "spec/title": "LSA compaction cost per MiB by [[by]]",
+                                        "spec/description": "Time LSA spends per MiB it compacts. Tracks memory speed, not load: a rise on one node at steady load suggests a slower host. Eviction also raises it, so check memory evicted. Noisy below ~1 MiB/s compacted. The timers tick in jiffies (typically 4 ms): accurate in aggregate, noisy per shard over short windows.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_reclaim_time_ms\nscylla_lsa_memory_compacted",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], 1000 * (sum(rate(scylla_lsa_compact_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) + sum(rate(scylla_lsa_reclaim_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]])) / (sum(rate(scylla_lsa_memory_compacted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]) / 1048576 > 0))"
+                                    },
+                                    {
+                                        "class": "bps_panel",
+                                        "spec/title": "LSA memory compacted $func by [[by]]",
+                                        "spec/description": "Live data LSA moves while compacting.\n\nscylla_lsa_memory_compacted",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_memory_compacted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
+                                    },
+                                    {
+                                        "class": "bps_panel",
+                                        "spec/title": "LSA memory evicted $func by [[by]]",
+                                        "spec/description": "Memory LSA frees by evicting cache and cached sstable index data.\n\nscylla_lsa_memory_evicted",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_memory_evicted{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
+                                    }
+                                ]
                             },
                             {
-                                "span": 4,
-                                "class": "percentunit_panel",
-                                "spec/title": "Bloom Filter memory usage (percentage )",
-                                "spec/description": "Bloom filter should take a small percentage of the total memory.\n\nscylla_sstables_bloom_filter_memory_size",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_sstables_bloom_filter_memory_size{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]])/$func(scylla_memory_total_memory{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                                "class": "row",
+                                "hideHeader": true,
+                                "layout": {
+                                    "class": "auto_grid_layout",
+                                    "spec/maxColumnCount": 2
+                                },
+                                "panels": [
+                                    {
+                                        "conditionalRendering": {
+                                            "class": "conditionalRendering_data"
+                                        },
+                                        "class": "ms_panel",
+                                        "spec/title": "LSA -> std reclaim time (ms/s) $func by [[by]]",
+                                        "spec/description": "Time LSA spends returning memory to the standard allocator, including the compaction and eviction this needs. Done by the background reclaimer, or inline when standard memory runs short. The timers tick in jiffies (typically 4 ms): accurate in aggregate, noisy per shard over short windows.\n\nscylla_lsa_reclaim_time_ms",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_reclaim_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
+                                    },
+                                    {
+                                        "conditionalRendering": {
+                                            "class": "conditionalRendering_data"
+                                        },
+                                        "class": "ms_panel",
+                                        "spec/title": "LSA internal reclaim time (ms/s) $func by [[by]]",
+                                        "spec/description": "Time LSA allocations spend compacting and evicting to free segments for LSA itself. Runs inline, adding to request latency. The timers tick in jiffies (typically 4 ms): accurate in aggregate, noisy per shard over short windows.\n\nscylla_lsa_compact_time_ms\nscylla_lsa_evict_time_ms",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_lsa_compact_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval]) + rate(scylla_lsa_evict_time_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
+                                    }
+                                ]
+                            },
+                            {
+                                "class": "row",
+                                "hideHeader": true,
+                                "panels": [
+                                    {
+                                        "span": 6,
+                                        "class": "ms_panel",
+                                        "spec/title": "Background reclaimer runtime (ms/s) $func by [[by]]",
+                                        "spec/description": "CPU time of the background reclaimer, which frees standard memory ahead of allocations.\n\nscylla_scheduler_runtime_ms",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_scheduler_runtime_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", group=\"background_reclaim\"}[$__rate_interval])) by ([[by]]))"
+                                    },
+                                    {
+                                        "span": 6,
+                                        "class": "ms_panel",
+                                        "spec/title": "Background reclaimer starve time (ms/s) $func by [[by]]",
+                                        "spec/description": "Time the background reclaimer waited for CPU while it had work. When starved, allocations reclaim inline instead.\n\nscylla_scheduler_starvetime_ms",
+                                        "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_scheduler_starvetime_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", group=\"background_reclaim\"}[$__rate_interval])) by ([[by]]))"
+                                    }
+                                ]
                             }
-                        ],
-                        "title": "Memory"
+                        ]
                     },
                     {
                         "class": "row",
