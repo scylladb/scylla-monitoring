@@ -1,22 +1,24 @@
+# The collector keeps the text of each log line in the msg label, so the
+# expressions sum by node and module: one alert per node, not one per message.
 groups:
   - name: datamodel
     rules:
     - alert: largeEntry
-      expr: rate({app="scylla", module="seastar_memory"}[1h])>0
+      expr: sum by (instance, module) (rate({app="scylla", module="seastar_memory"}[1h])) > 0
       for: 20s
       labels:
         severity: "1"
       annotations:
-        description: '{{ $labels.instance }} {{ $labels.msg }} memory.'
+        description: '{{ $labels.instance }} logged an oversized memory allocation, see its seastar_memory log lines.'
     - alert: largeEntry
-      expr: rate({app="scylla", module="large_data"}[1h])>0
+      expr: sum by (instance, module) (rate({app="scylla", module="large_data"}[1h])) > 0
       for: 20s
       labels:
         severity: "1"
       annotations:
-        description: '{{ $labels.instance }} {{ $labels.msg }} memory.'
+        description: '{{ $labels.instance }} logged a large partition, row, cell or collection, see its large_data log lines.'
     - alert: nonpagedQueryLimit
-      expr: rate({app="scylla", module="mutation_partition", severity="warning"}[1h])>0
+      expr: sum by (instance, module) (rate({app="scylla", module="mutation_partition", severity="warning"}[1h])) > 0
       for: 20s
       labels:
         severity: "1"
@@ -25,7 +27,7 @@ groups:
       annotations:
         description: '{{ $labels.instance }} Unpaged query exceeds memory limit'
     - alert: reverseOrderLimit
-      expr: rate({app="scylla", module="flat_mutation_reader", severity="warning"}[1h])>0
+      expr: sum by (instance, module) (rate({app="scylla", module="flat_mutation_reader", severity="warning"}[1h])) > 0
       for: 20s
       labels:
         severity: "1"
@@ -36,9 +38,9 @@ groups:
   - name: compaction
     rules:
     - alert: sstableQuarantined
-      expr: rate({app="scylla", module="compaction_manager", severity="error"} |= "Automatically quarantined malformed sstable" [1h])>0
+      expr: sum by (instance, module) (rate({app="scylla", module="compaction_manager", severity="error"} |= "Automatically quarantined malformed sstable" [1h])) > 0
       for: 20s
       labels:
         severity: "error"
       annotations:
-        description: '{{ $labels.instance }} {{ $labels.msg }}'
+        description: '{{ $labels.instance }} quarantined a malformed sstable, see its compaction_manager log lines.'

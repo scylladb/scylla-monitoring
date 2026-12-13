@@ -244,6 +244,27 @@ def test_generated_files():
     assert "alertmanager_url: http://aalert-9094:9093\n" in stack.files["loki/conf/loki-config.yaml"][0]
     alloy = stack.files["loki/alloy/build/config.alloy"][0]
     assert '"http://loki-3101:3100/loki/api/v1/push"' in alloy and '"0.0.0.0:1515"' in alloy
+    # Loki: the default rules directory, retention and no external label
+    loki = yaml.safe_load(stack.files["loki/conf/loki-config.yaml"][0])
+    assert loki["limits_config"]["retention_period"] == "24h" and "external_labels" not in loki["ruler"]
+    assert "./loki/rules/scylla:/etc/loki/rules/fake:z" in stack.compose["services"]["loki-3101"]["volumes"]
+    stack = build(["-v", "2025.3", "--loki-rules-dir", DATA, "--loki-retention", "7d",
+                   "--cluster-label", "it's #1"] + TARGETS)
+    loki = yaml.safe_load(stack.files["loki/conf/loki-config.yaml"][0])
+    assert loki["limits_config"]["retention_period"] == "7d" and loki["ruler"]["external_labels"] == {"cluster": "it's #1"}
+    assert "./%s:/etc/loki/rules/fake:z" % DATA in stack.compose["services"]["loki"]["volumes"]
+    # a rules directory that is not there stops the start; docker would create it, empty
+    stack = build(["-v", "2025.3", "--loki-rules-dir", "/no/such/dir"] + TARGETS)
+    try:
+        mc.write(stack, cwd=ROOT, environ=ENVIRON, run=None)
+        raise AssertionError("not rejected")
+    except smc.ConfigError as e:
+        assert e.args[0] == "the directory /no/such/dir does not exist"
+    # the same from the environment, as LOKI_RULE_DIR, LOKI_RETENTION and CLUSTER_LABEL
+    stack = build(["-v", "2025.3"] + TARGETS, LOKI_RULE_DIR="/etc/env-rules", LOKI_RETENTION="2w", CLUSTER_LABEL="c1")
+    loki = yaml.safe_load(stack.files["loki/conf/loki-config.yaml"][0])
+    assert loki["limits_config"]["retention_period"] == "2w" and loki["ruler"]["external_labels"] == {"cluster": "c1"}
+    assert "/etc/env-rules:/etc/loki/rules/fake:z" in stack.compose["services"]["loki"]["volumes"]
     stack = build(["-v", "2025.3", "-l", "--log-collector", "promtail"] + TARGETS)
     assert "127.0.0.1:3100" in stack.files["loki/promtail/build/config.yml"][0]
     stack = build(CASES["datadog"])

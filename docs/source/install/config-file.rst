@@ -43,6 +43,13 @@ Without ``targets.manager`` the stack runs without Scylla Manager (``--no-manage
 and Prometheus scrapes neither Scylla Manager nor its agents, so ``targets.manager_agent`` is not used.
 ``stack.manager_version: none`` is a deprecated way to say the same.
 
+``loki`` configures Loki, which runs unless ``stack.log_collector`` is ``none``: ``loki.dir`` is the directory the logs are stored in,
+``loki.retention`` how long they are kept, and ``loki.alert_rules`` a Loki rule file that replaces the rules that come with the stack.
+With ``groups: []`` there are no Loki alerts, and without ``loki.alert_rules`` the shipped rules are used.
+The file is checked for its structure only: Loki checks the expressions when it loads the rules, and reports a bad one in its log.
+``storage.loki_dir`` is the older place of ``loki.dir`` and still works; set one of them.
+To use a rules directory of your own, leave ``loki.alert_rules`` out and put ``--loki-rules-dir`` in ``stack.extra_flags``.
+
 ``stack.extra_flags`` takes any other ``start-all.sh`` flag, in ``start-all.sh`` syntax. A flag there takes
 precedence over the same option derived from the rest of the file. The options the watcher sets from the file itself
 (the targets, rule and Alertmanager files, ``--target-directory``, ``--vector-search``, ``--vector-store``,
@@ -214,7 +221,8 @@ Change                                                     What runs
 ``targets``                                                nothing; Prometheus reads the new targets
 ``alert_rules``                                            Prometheus reload
 ``alertmanager_config``                                    Alertmanager reload
-``cluster``                                                the Prometheus configuration is generated again, then reloaded
+``cluster``                                                the stack restarts; Loki reads the cluster label of its alerts when it starts
+``loki.alert_rules``                                       nothing; Loki reads the new rules within about a minute
 ``grafana.admin_password``                                 the password is set in Grafana
 ``grafana.datasource``                                     the data source is written, then Grafana restarts
 ``grafana.thanos_datasource`` to false                     Grafana deletes the Thanos data source, then restarts
@@ -225,10 +233,11 @@ Change                                                     What runs
 ``docker``                                                 Docker's proxy is written or removed, then Docker and the stack restart
 ``stack.quick_startup``                                    nothing; ``start-all.sh`` uses it at the next restart
 ``stack.compose``                                          the stack stops and starts in the other mode; nothing when the mode stays the same
+``loki.dir``, ``loki.retention``                           the stack restarts
 ``stack``, ``storage``, ``prometheus``, other ``grafana``  the stack restarts
 ========================================================== ==================================================
 
-Adding or removing ``alert_rules``, ``alertmanager_config``, ``targets.vector_search`` or ``targets.manager`` also restarts the stack.
+Adding or removing ``alert_rules``, ``loki.alert_rules``, ``alertmanager_config``, ``targets.vector_search`` or ``targets.manager`` also restarts the stack.
 
 Before it applies the changes, the watcher checks that every component takes connections on its port, the log collector, the
 Grafana renderer, the Thanos sidecar and query and traefik included when they run. When one refuses them, as when its container crashed, the stack restarts along with

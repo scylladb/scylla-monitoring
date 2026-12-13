@@ -1,0 +1,11 @@
+groups:
+- name: compaction
+  rules:
+  - alert: sstableQuarantined
+    expr: sum by (instance) (rate({app="scylla", module="compaction_manager", severity="error"}
+      |= "quarantined" [1h])) > 0
+    for: 20s
+    labels:
+      severity: error
+    annotations:
+      description: '{{ $labels.instance }} quarantined an sstable'
