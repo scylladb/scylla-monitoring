@@ -12,6 +12,13 @@ Run some of them, with their paths relative to the repository root:
 tests/run.sh tests/test_make_dashboards_layout.py
 ```
 
+`tests/test_loki.py` starts a real Loki with docker and takes a minute, so
+`tests/run.sh` runs it only when it is given:
+
+```
+tests/run.sh tests/test_loki.py
+```
+
 Each test is a standalone Python 3 script with plain `assert`s; it exits
 non-zero when a check fails. A test changes to the repository root before
 importing the module it tests, so it also runs directly:
