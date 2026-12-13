@@ -7,6 +7,7 @@ ALERTMANAGER_PORT=""
 PROMETHEUS_NAME="aprom"
 PROMETHEUS_KILL_WAITTIME="120"
 LOKI_PORT=""
+LOKI_NAME="loki"
 PROMTAIL_PORT=""
 KILL_TRAEFIK=""
 ALLOY_PORT=${ALLOY_PORT:+-p $ALLOY_PORT}
@@ -43,6 +44,7 @@ for arg; do
 		NOSPACE=$(echo $arg | sed 's/ /#/g')
 		if [ "$PARAM" = "loki-port" ]; then
 			LOKI_PORT="-p $NOSPACE"
+			LOKI_NAME="loki-$NOSPACE"
 			unset PARAM
 		elif [ "$PARAM" = "promtail-port" ]; then
 			PROMTAIL_PORT="-p $NOSPACE"
@@ -104,6 +106,11 @@ docker stop -t $PROMETHEUS_KILL_WAITTIME $PROMETHEUS_NAME
 if [ -z $STACK_ID ]; then
 	./kill-container.sh -b agrafrender
 	./kill-container.sh -b vmalert
+	# SIGTERM first: Loki runs without a WAL, and writes the logs it holds in
+	# memory to its data directory when it stops
+	if [ "$(docker ps -q -f name=^$LOKI_NAME\$)" ]; then
+		docker stop $LOKI_NAME
+	fi
 	./kill-container.sh $LOKI_PORT -b loki
 	./kill-container.sh $PROMTAIL_PORT -b promtail
 	./kill-container.sh $ALLOY_PORT -b alloy

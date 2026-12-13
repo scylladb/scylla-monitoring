@@ -105,7 +105,7 @@ elif [[ $(uname) == "Darwin" ]]; then
 fi
 
 function usage {
-	__usage="Usage: $(basename $0) [-h] [--version] [-e] [-d Prometheus data-dir] [-L resolve the servers from the manager running on the given address] [-G path to grafana data-dir] [-s scylla-target-file] [--servers comma separated server list] [-n node-target-file] [-l] [-v comma separated versions] [-j additional dashboard to load to Grafana, multiple params are supported] [-c grafana environment variable, multiple params are supported] [-b Prometheus command line options] [-g grafana port ] [ -p prometheus port ] [-a admin password] [-m alertmanager port] [ -M scylla-manager version ] [-D encapsulate docker param] [-r alert-manager-config] [-R prometheus-alert-file] [-N manager target file] [-A bind-to-ip-address] [-C alertmanager commands] [-Q Grafana anonymous role (Admin/Editor/Viewer)] [--allow-embedding] [--disable-embedding] [-S start with a system specific dashboard set] [-T additional-prometheus-targets] [--log-collector alloy|promtail] [--no-log-collector] [--no-alertmanager] [--no-manager] [--p999] [--loki-port port] [--promtail-port port] [--alloy-port port] [--alloy-syslog-port port] [--auto-restart] [--no-renderer] [-f alertmanager-dir] [--grafana-render-token token] [--grafana-render-token-to-file path]
+	__usage="Usage: $(basename $0) [-h] [--version] [-e] [-d Prometheus data-dir] [-L resolve the servers from the manager running on the given address] [-G path to grafana data-dir] [-s scylla-target-file] [--servers comma separated server list] [-n node-target-file] [-l] [-v comma separated versions] [-j additional dashboard to load to Grafana, multiple params are supported] [-c grafana environment variable, multiple params are supported] [-b Prometheus command line options] [-g grafana port ] [ -p prometheus port ] [-a admin password] [-m alertmanager port] [ -M scylla-manager version ] [-D encapsulate docker param] [-r alert-manager-config] [-R prometheus-alert-file] [-N manager target file] [-A bind-to-ip-address] [-C alertmanager commands] [-Q Grafana anonymous role (Admin/Editor/Viewer)] [--allow-embedding] [--disable-embedding] [-S start with a system specific dashboard set] [-T additional-prometheus-targets] [--log-collector alloy|promtail] [--no-log-collector] [--no-alertmanager] [--no-manager] [--p999] [--loki-port port] [--loki-rules-dir dir] [--loki-retention duration] [--promtail-port port] [--alloy-port port] [--alloy-syslog-port port] [--auto-restart] [--no-renderer] [-f alertmanager-dir] [--grafana-render-token token] [--grafana-render-token-to-file path]
 
 Options:
   -h print this help and exit
@@ -142,6 +142,13 @@ Options:
   -S dashbards-list              - Override the default set of dashboards with the spcefied one.
   -T path/to/prometheus-targets  - Adds additional Prometheus target files.
   -k path/to/loki/storage        - When set, will use the given directory for Loki's data
+                                   Can also be set with LOKI_DIR='-k path' in env.sh/environment.
+  --loki-rules-dir dir           - The directory of the Loki alert rule files, the default is loki/rules/scylla.
+                                   Loki loads every file in it; an empty directory is no Loki alerts.
+                                   Can also be set with LOKI_RULE_DIR in env.sh/environment.
+  --loki-retention duration      - How long Loki keeps the logs, for example 24h, 7d or 2w; 0s keeps them
+                                   forever. The default is 24h.
+                                   Can also be set with LOKI_RETENTION in env.sh/environment.
   --log-collector alloy|promtail - Choose the log collector that feeds Loki, the default is alloy.
                                    Promtail is deprecated upstream and will be removed.
                                    Can also be set with LOG_COLLECTOR in env.sh/environment.
@@ -175,9 +182,10 @@ Options:
   --native-histogram             - If set, enable the Prometheus Protobuf with Native histograms support.
   --scrap [scrap duration]       - Change the default Prometheus scrap duration. Duration is in seconds.
   --cluster-label label          - Set the cluster label on Prometheus's and Grafana's own metrics, as an
-                                   external label, and on targets that have no cluster label (my-cluster
-                                   without it). Use it only when the monitor serves one cluster, with
-                                   the cluster label of its targets as the value.
+                                   external label, on targets that have no cluster label (my-cluster
+                                   without it), and on the alerts Loki sends. Use it only when the monitor
+                                   serves one cluster, with the cluster label of its targets as the value.
+                                   Can also be set with CLUSTER_LABEL in env.sh/environment.
   --vector-store path/to/file.yml - [depricated] see vector-search
   --vector-search path/to/file.yml- Specifiy a vector search target file, the file should contain a list of vector search servers.
   --target-directory             - If set, prometheus/targets/ directory will be set as a root directory for the target files
@@ -298,6 +306,9 @@ if [ -z "$LOG_COLLECTOR" ]; then
 	LOG_COLLECTOR="alloy"
 fi
 CLUSTER_LABEL_ARGS=()
+if [ -n "$CLUSTER_LABEL" ]; then
+	CLUSTER_LABEL_ARGS=(--cluster-label "$CLUSTER_LABEL")
+fi
 LIMITS=""
 VOLUMES=""
 PARAMS=""
@@ -352,6 +363,14 @@ for arg; do
         --quick-startup)
             QUICK_STARTUP=1
             ;;
+		--loki-rules-dir)
+			LIMIT="1"
+			PARAM="loki-rules-dir"
+			;;
+		--loki-retention)
+			LIMIT="1"
+			PARAM="loki-retention"
+			;;
 		--loki-port)
 			LIMIT="1"
 			PARAM="loki-port"
@@ -532,6 +551,12 @@ for arg; do
 			unset PARAM
 		elif [ "$PARAM" = "datadog-hostname" ]; then
 			DATDOGPARAM="$DATDOGPARAM -H $NOSPACE"
+			unset PARAM
+		elif [ "$PARAM" = "loki-rules-dir" ]; then
+			LOKI_RULE_DIR="$arg"
+			unset PARAM
+		elif [ "$PARAM" = "loki-retention" ]; then
+			LOKI_RETENTION="$arg"
 			unset PARAM
 		elif [ "$PARAM" = "loki-port" ]; then
 			LOKI_PORT="$NOSPACE"
@@ -1029,7 +1054,14 @@ if [ $RUN_LOKI -eq 1 ]; then
 	if [ "$LOG_COLLECTOR" = "alloy" ]; then
 		NO_PROMTAIL_CMD="--no-promtail"
 	fi
-	run_script ./start-loki.sh $NO_PROMTAIL_CMD $BIND_ADDRESS_CONFIG $LOKI_DIR $LOKI_PORT_CMD $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS -m $AM_ADDRESS
+	LOKI_ARGS=("${CLUSTER_LABEL_ARGS[@]}")
+	if [ -n "$LOKI_RULE_DIR" ]; then
+		LOKI_ARGS+=(--loki-rules-dir "$LOKI_RULE_DIR")
+	fi
+	if [ -n "$LOKI_RETENTION" ]; then
+		LOKI_ARGS+=(--loki-retention "$LOKI_RETENTION")
+	fi
+	run_script ./start-loki.sh $NO_PROMTAIL_CMD $BIND_ADDRESS_CONFIG $LOKI_DIR $LOKI_PORT_CMD $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS -m $AM_ADDRESS "${LOKI_ARGS[@]}"
 	if [ $? -ne 0 ]; then
 		exit 1
 	fi

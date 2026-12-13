@@ -60,6 +60,7 @@ OPTIONS = {
     "--log-collector": (True, "loki"), "--alloy-port": (True, "loki"),
     "--alloy-syslog-port": (True, "loki"), "--loki-port": (True, "loki"),
     "--promtail-port": (True, "loki"), "--promtail-binary-port": (True, "loki"),
+    "--loki-rules-dir": (True, "loki"), "--loki-retention": (True, "loki"),
     "--limit": (True, None), "--volume": (True, None), "--param": (True, None),
     "--evaluation-interval": (True, "prometheus"), "--manager-agents": (True, "prometheus"),
     "--datadog-api-keys": (True, "datadog"), "--datadog-hostname": (True, "datadog"),
@@ -269,10 +270,19 @@ def derive(cfg, dirs):
     if "bind_address" in stack:
         opts.append(("-A", stack["bind_address"]))
     opts += [("-D", d) for d in stack.get("docker_args", [])]
-    for field, opt in (("prometheus_dir", "-d"), ("grafana_dir", "-G"), ("alertmanager_dir", "-f"),
-                       ("loki_dir", "-k")):
+    for field, opt in (("prometheus_dir", "-d"), ("grafana_dir", "-G"), ("alertmanager_dir", "-f")):
         if field in storage:
             opts.append((opt, storage[field]))
+    loki = cfg.get("loki", {})
+    # storage.loki_dir is the older place of loki.dir
+    if "dir" in loki and storage.get("loki_dir", loki["dir"]) != loki["dir"]:
+        raise ConfigError("loki.dir: storage.loki_dir names another directory")
+    if "dir" in loki or "loki_dir" in storage:
+        opts.append(("-k", loki.get("dir", storage.get("loki_dir"))))
+    if "retention" in loki:
+        opts.append(("--loki-retention", loki["retention"]))
+    if "alert_rules" in loki:
+        opts.append(("--loki-rules-dir", os.path.join(dirs.live, "loki_rules")))
     if "retention_days" in storage:
         opts.append(("-b", "--storage.tsdb.retention.time=%dd" % storage["retention_days"]))
     if "external_url" in cfg.get("prometheus", {}):
@@ -352,7 +362,7 @@ def write_file(path, text, mode=0o644):
 def render(cfg, staging, no_manager=False):
     """Writes every derived file into the staging directory; without Scylla
     Manager (no_manager), no manager or agent targets."""
-    for sub in ("targets", "rules", "alertmanager", "certs", "systemd", "docker", "prometheus"):
+    for sub in ("targets", "rules", "loki_rules", "alertmanager", "certs", "systemd", "docker", "prometheus"):
         shutil.rmtree(os.path.join(staging, sub), ignore_errors=True)
     targets = cfg["targets"]
     scylla = dump_yaml(targets["scylla"])
@@ -368,6 +378,9 @@ def render(cfg, staging, no_manager=False):
         files["targets/vector_search_servers.yml"] = dump_yaml(targets["vector_search"])
     if "alert_rules" in cfg:
         files["rules/prometheus.rules.yml"] = dump_yaml(cfg["alert_rules"])
+    # no groups is no Loki alerts: an empty rules directory
+    if cfg.get("loki", {}).get("alert_rules", {}).get("groups"):
+        files["loki_rules/rules.yml"] = dump_yaml(cfg["loki"]["alert_rules"])
     if "alertmanager_config" in cfg:
         files["alertmanager/config.yml"] = dump_yaml(cfg["alertmanager_config"])
     tls = cfg.get("tls", {})
@@ -598,6 +611,14 @@ def prepare(args, dirs, path, run=subprocess.run, stack=None, applying=None):
         applying["generation"] = cfg["generation"]
     try:
         argv, env = normalize(cfg, dirs)
+        # checked here, before anything stops: the start scripts reject a
+        # missing rules directory only after the old stack is gone. The
+        # watcher's own directory is created by the apply.
+        rules_dir = option(argv, "--loki-rules-dir")
+        if rules_dir and option(argv, "--log-collector") != "none":
+            rules_dir = os.path.normpath(os.path.join(dirs.monitoring, rules_dir))
+            if rules_dir != os.path.join(dirs.live, "loki_rules") and not os.path.isdir(rules_dir):
+                raise ConfigError("--loki-rules-dir: the directory does not exist")
         # The derived files hold secrets (the Alertmanager config, the TLS
         # key). The containers read them through their bind mounts, so
         # closing the build directory keeps out other host users only.
@@ -679,12 +700,16 @@ def check(args, run=subprocess.run):
 # config into the live directories, which is all a targets change needs.
 RESTART = "restart_stack"
 ACTIONS = {
-    "cluster": ["render_prometheus_config", "reload_prometheus"],
+    # Loki reads the cluster label of its alerts only when it starts
+    "cluster": [RESTART],
     "targets": [],
     "targets.vector_search": [],
     "targets.manager": [],
     "alert_rules": ["reload_prometheus"],
     "alertmanager_config": ["reload_alertmanager"],
+    "loki": [RESTART],
+    # Loki's ruler reads its rules directory again by itself, every minute
+    "loki.alert_rules": [],
     "prometheus": [RESTART],
     "storage": [RESTART],
     "stack": [RESTART],
@@ -708,11 +733,11 @@ ACTIONS = {
     # restarting docker stops the containers, so the stack is started again
     "docker": ["docker_proxy", RESTART],
 }
-# Adding or removing these changes start-all.sh's arguments (-R, -r, and
-# --vector-search and --no-manager, which change prometheus.yml and the
+# Adding or removing these changes start-all.sh's arguments (-R, -r,
+# --loki-rules-dir, and --vector-search and --no-manager, which change prometheus.yml and the
 # dashboards), so it restarts the stack; a change of their content is the
 # action above.
-PRESENCE = {"alert_rules", "alertmanager_config", "targets.vector_search", "targets.manager"}
+PRESENCE = {"alert_rules", "loki.alert_rules", "alertmanager_config", "targets.vector_search", "targets.manager"}
 # The actions a stack restart already covers.
 COVERED_BY_RESTART = {"render_prometheus_config", "reload_prometheus", "reload_alertmanager",
                       "grafana_datasource", "reload_traefik", "start_traefik"}
@@ -882,13 +907,14 @@ class Stack:
     def move_staged(self):
         """Renames each staged file into its live directory; the directories
         stay in place, since the containers' bind mounts hold them."""
-        for sub in ("targets", "rules", "alertmanager"):
+        for sub in ("targets", "rules", "loki_rules", "alertmanager"):
             staged = os.path.join(self.dirs.staging, sub)
             live = os.path.join(self.dirs.live, sub)
             os.makedirs(live, exist_ok=True)
             names = set(os.listdir(staged)) if os.path.isdir(staged) else set()
             for name in names:
-                tmp = os.path.join(live, "." + name + ".new")
+                # next to the directory, not in it: Loki reads every file of its rules directory
+                tmp = os.path.join(self.dirs.live, ".%s.%s.new" % (sub, name))
                 shutil.copy2(os.path.join(staged, name), tmp)
                 os.replace(tmp, os.path.join(live, name))
             for name in set(os.listdir(live)) - names:
@@ -962,8 +988,11 @@ class Stack:
         elif first:
             self.kill_all(argv, traefik)
         stack.up = True
-        make_compose.write(stack, self.dirs.monitoring, environ,
-                           run=lambda cmd, cwd=None, env=None, check=True: self.sh(cmd, env))
+        try:
+            make_compose.write(stack, self.dirs.monitoring, environ,
+                               run=lambda cmd, cwd=None, env=None, check=True: self.sh(cmd, env))
+        except ConfigError as e:
+            raise ApplyError("make_compose.py: %s" % e)
 
     def compose_stack(self, argv, env, cfg):
         try:

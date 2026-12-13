@@ -94,6 +94,9 @@ class Stack:
         self.files = {}
         self.commands = []
         self.dirs = []
+        # directories that have to be there when the stack starts: docker
+        # would create a missing one, empty
+        self.required_dirs = []
         self.warnings = []
         self.scylla_txt = None
         self.up = False
@@ -290,7 +293,8 @@ def options(argv, v, paths):
         "anonymous": v.get("GRAFANA_AUTH_ANONYMOUS", "true"), "embedding": None,
         "support_dashboard": bool(v.get("SUPPORT_DASHBOARD")), "clear": False,
         "native_histogram": False, "alternator": False, "skip_alertmanager": v.get("SKIP_ALERTMANAGER") == "1",
-        "stack": "", "scrap": "", "cluster_label": None, "vector_search": "", "target_directory": "",
+        "stack": "", "scrap": "", "cluster_label": v.get("CLUSTER_LABEL") or None,
+        "loki_rules_dir": v.get("LOKI_RULE_DIR", ""), "loki_retention": v.get("LOKI_RETENTION", ""), "vector_search": "", "target_directory": "",
         "servers": "", "archive": False, "datadog_key": "", "datadog_hostname": "",
         "render_token": v.get("GRAFANA_RENDERER_TOKEN", ""),
         "render_token_file": v.get("GRAFANA_RENDERER_TOKEN_FILE", "") or v.get("GRAFANA_RENDERER_TOKEN_TO_FILE", ""),
@@ -393,6 +397,10 @@ def options(argv, v, paths):
             o["log_collector"] = value
         elif opt == "--loki-port":
             o["loki_port"] = value
+        elif opt == "--loki-rules-dir":
+            o["loki_rules_dir"] = value
+        elif opt == "--loki-retention":
+            o["loki_retention"] = value
         elif opt == "--promtail-port":
             o["promtail_port"] = value
         elif opt == "--promtail-binary-port":
@@ -482,6 +490,21 @@ def options(argv, v, paths):
     if o["auto_restart"]:
         o["docker_param"] += " --restart=unless-stopped"
     return o
+
+
+def loki_config(template, alertmanager, cluster_label, retention):
+    """Loki's config, filled in as start-loki.sh does: the Alertmanager
+    address, the retention, and the cluster label of the alerts."""
+    lines = []
+    for line in template.replace("ALERTMANAGER", alertmanager, 1).splitlines():
+        if line.strip() == "# CLUSTER_LABEL":
+            if cluster_label:
+                lines += ["  external_labels:", "    cluster: '%s'" % cluster_label.replace("'", "''")]
+        elif retention and line.lstrip().startswith("retention_period:"):
+            lines.append("  retention_period: " + retention)
+        else:
+            lines.append(line)
+    return "\n".join(lines) + "\n"
 
 
 def podman():
@@ -637,8 +660,11 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
         loki_flag = loki_address
         conf_dir = v.get("LOKI_CONF_DIR") or "loki/conf"
         template = open(os.path.join(cwd, conf_dir, "loki-config.template.yaml")).read()
-        stack.files[os.path.join(conf_dir, "loki-config.yaml")] = (template.replace("ALERTMANAGER", am_address), 0o644)
-        volumes = [paths(v.get("LOKI_RULE_DIR") or "loki/rules/scylla") + ":/etc/loki/rules/fake:z",
+        stack.files[os.path.join(conf_dir, "loki-config.yaml")] = (
+            loki_config(template, am_address, o["cluster_label"], o["loki_retention"]), 0o644)
+        rules_dir = o["loki_rules_dir"] or "loki/rules/scylla"
+        stack.required_dirs.append(paths.abs(rules_dir))
+        volumes = [paths(rules_dir) + ":/etc/loki/rules/fake:z",
                    paths(conf_dir) + ":/mnt/config:z"]
         loki_user = None
         if o["loki_dir"]:
@@ -1091,6 +1117,9 @@ def write(stack, cwd=None, environ=None, run=subprocess.run):
     environ = dict(os.environ if environ is None else environ)
     for warning in stack.warnings:
         print("Warning: " + warning, file=sys.stderr)
+    for d in stack.required_dirs:
+        if not os.path.isdir(d):
+            raise ConfigError("the directory %s does not exist" % d)
     for d in stack.dirs:
         os.makedirs(d, exist_ok=True)
     for path, (text, mode) in stack.files.items():

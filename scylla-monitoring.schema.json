@@ -2,7 +2,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/scylladb/scylla-monitoring/scylla-monitoring.schema.json",
   "title": "Scylla Monitoring Stack configuration",
-  "description": "The configuration file applied by scylla_monitoring_config.py, version 1. The file holds the complete configuration and every write replaces it whole. Fields the watcher does not know are ignored; with --strict they reject the file. Objects whose keys are free (labels, grafana.env, systemd, alert_rules, alertmanager_config) say so with their own additionalProperties. scylla-monitoring.example.yaml is a complete example.",
+  "description": "The configuration file applied by scylla_monitoring_config.py, version 1. The file holds the complete configuration and every write replaces it whole. Fields the watcher does not know are ignored; with --strict they reject the file. Objects whose keys are free (labels, grafana.env, systemd, alert_rules, loki.alert_rules, alertmanager_config) say so with their own additionalProperties. scylla-monitoring.example.yaml is a complete example.",
   "type": "object",
   "required": ["version", "generation", "stack", "targets"],
   "properties": {
@@ -16,7 +16,7 @@
       "minLength": 1
     },
     "cluster": {
-      "description": "The cluster label on the prometheus and grafana jobs, which scrape the monitoring stack itself, and Prometheus's cluster external label, which identifies the monitor to Thanos. Set it only when the monitor serves one cluster, to the cluster label of its targets.",
+      "description": "The cluster label on the prometheus and grafana jobs, which scrape the monitoring stack itself, Prometheus's cluster external label, which identifies the monitor to Thanos, and the cluster label of the alerts Loki sends. Set it only when the monitor serves one cluster, to the cluster label of its targets.",
       "type": "string",
       "minLength": 1
     },
@@ -103,7 +103,7 @@
           "$ref": "#/definitions/absolute_path"
         },
         "loki_dir": {
-          "description": "The Loki data directory (start-all.sh -k).",
+          "description": "The Loki data directory (start-all.sh -k). The older place of loki.dir; set one of them.",
           "$ref": "#/definitions/absolute_path"
         },
         "retention_days": {
@@ -197,6 +197,41 @@
         "vector_search": {
           "description": "Vector search nodes (vector_search_servers.yml). Present: start-all.sh --vector-search, which adds the vector search dashboards.",
           "$ref": "#/definitions/file_sd"
+        }
+      }
+    },
+    "loki": {
+      "description": "Loki, which stores the logs and sends alerts from them. It runs unless stack.log_collector is none.",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "description": "The Loki data directory, where the logs are stored (start-all.sh -k).",
+          "$ref": "#/definitions/absolute_path"
+        },
+        "retention": {
+          "description": "How long Loki keeps the logs, as a duration such as 24h, 7d, 2w or 1d12h, the units from the largest to the smallest (start-all.sh --loki-retention). 0s: forever. Missing: 24h.",
+          "type": "string",
+          "pattern": "^(?=[0-9])([0-9]+y)?([0-9]+w)?([0-9]+d)?([0-9]+h)?([0-9]+m)?([0-9]+s)?([0-9]+ms)?$"
+        },
+        "alert_rules": {
+          "description": "A Loki rule file, in place of the shipped loki/rules/scylla (start-all.sh --loki-rules-dir, with the directory the watcher writes it in). Empty groups: no Loki alerts. Loki checks the expressions when it loads the rules, about a minute after the apply, and reports a bad one in its log only.",
+          "type": "object",
+          "required": ["groups"],
+          "properties": {
+            "groups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "rules"],
+                "properties": {
+                  "name": {"type": "string", "minLength": 1},
+                  "rules": {"type": "array", "items": {"type": "object", "required": ["expr"]}}
+                },
+                "additionalProperties": true
+              }
+            }
+          },
+          "additionalProperties": true
         }
       }
     },

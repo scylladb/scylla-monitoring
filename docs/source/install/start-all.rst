@@ -202,3 +202,25 @@ The Alertmanager handles the alerts and takes the following parameters:
 **-r alert-manager-config** By default, the Alertmanager takes its configuration from ``rule_config.yml`` in the ``prometheus`` directory. The ``-r`` flag overrides it with another file, or with a directory that holds ``config.yml``.
 
 **-C alertmanager-commands** Allows adding an arbitrary command line to the alertmanager container starting command.
+
+Loki
+----
+
+Loki stores the logs the Scylla nodes send and raises alerts from them; Grafana Alloy (or Promtail) receives the logs and passes them to Loki.
+Each option can also be set with the named variable, in the environment or in ``env.sh``; the command line takes precedence.
+
+**--log-collector alloy|promtail|none** The log collector that feeds Loki, Alloy by default. ``none``, or ``--no-log-collector``, runs neither Loki nor a collector. Variable: ``LOG_COLLECTOR``.
+
+**-k path/to/loki-data-dir** Use an external directory for the logs Loki stores. Without it the logs are kept inside the container and are lost when the container is removed. Variable: ``LOKI_DIR="-k path/to/loki-data-dir"``.
+
+**--loki-rules-dir path/to/rules-dir** The directory of the Loki alert rule files, ``loki/rules/scylla`` by default.
+Loki loads every rule file in the directory, whatever its name, and reads the directory again about once a minute, so a changed file needs no restart.
+Files in subdirectories are not loaded. An empty directory means no Loki alerts. Variable: ``LOKI_RULE_DIR``.
+
+**--loki-retention duration** How long Loki keeps the logs, for example ``24h``, ``7d`` or ``2w``. The default is ``24h``, and ``0s`` keeps the logs forever. Write the units from the largest to the smallest (``1d12h``, not ``12h1d``). Variable: ``LOKI_RETENTION``.
+
+**--cluster-label label** The cluster the monitor serves. Besides the label it sets in Prometheus, it sets the ``cluster`` label on the alerts Loki sends, so an Alertmanager that receives alerts of many clusters can tell them apart. Variable: ``CLUSTER_LABEL``.
+
+**--loki-port port** Override the default Loki port (3100).
+
+The rules that come with the stack fire once per node and module: the text of each log line is kept in the ``msg`` label, and the rules sum over it, so the alert names the node and the log lines hold the details.

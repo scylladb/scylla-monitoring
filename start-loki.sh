@@ -8,14 +8,20 @@ if [ -f env.sh ]; then
 fi
 
 VERSIONS=$DEFAULT_VERSION
-LOKI_RULE_DIR=$PWD/loki/rules/scylla
+LOKI_RULE_DIR=${LOKI_RULE_DIR:-$PWD/loki/rules/scylla}
 LOKI_CONF_DIR=$PWD/loki/conf
 PROMTAIL_CONFIG_DIR=$PWD/loki/promtail/build
 DOCKER_PARAM=""
 BIND_ADDRESS=""
 LOKI_COMMANDS="--ingester.wal-enabled=false"
 LOKI_DIR=""
-usage="$(basename "$0") [-h] [-l] [--no-promtail start only loki, env: NO_PROMTAIL=1] [-D encapsulate docker param] [-m alert_manager address]"
+usage="$(basename "$0") [-h] [-l] [--no-promtail start only loki, env: NO_PROMTAIL=1] [-D encapsulate docker param] [-m alert_manager address] [-k loki data dir] [--loki-rules-dir dir] [--loki-retention duration] [--cluster-label label]
+
+  -k path/to/loki/storage  - Loki's data directory, default: inside the container.
+  --loki-rules-dir dir     - The directory of the Loki alert rule files, env: LOKI_RULE_DIR, default: loki/rules/scylla.
+                             Loki loads every file in it; an empty directory is no alerts. -r is the same.
+  --loki-retention duration - How long Loki keeps the logs (24h, 7d, 2w; 0s is forever), env: LOKI_RETENTION, default: 24h.
+  --cluster-label label    - The cluster label on the alerts Loki sends, env: CLUSTER_LABEL."
 if [ "$(id -u)" -ne 0 ]; then
 	GROUPID=$(id -g)
 	USER_PERMISSIONS="-u $UID:$GROUPID"
@@ -44,6 +50,10 @@ for arg; do
 			LIMIT="1"
 			PARAM="1"
 			;;
+		--loki-rules-dir | --loki-retention | --cluster-label)
+			LIMIT="1"
+			PARAM="$arg"
+			;;
 		*)
 			set -- "$@" "$arg"
 			;;
@@ -52,7 +62,16 @@ for arg; do
 		DOCR=$(echo $arg | cut -d',' -f1)
 		VALUE=$(echo $arg | cut -d',' -f2- | sed 's/#/ /g')
 		NOSPACE=$(echo $arg | sed 's/ /#/g')
-		if [ "$PARAM" = "1" ]; then
+		if [ "$PARAM" = "--loki-rules-dir" ]; then
+			LOKI_RULE_DIR=$arg
+			unset PARAM
+		elif [ "$PARAM" = "--loki-retention" ]; then
+			LOKI_RETENTION=$arg
+			unset PARAM
+		elif [ "$PARAM" = "--cluster-label" ]; then
+			CLUSTER_LABEL=$arg
+			unset PARAM
+		elif [ "$PARAM" = "1" ]; then
 			if [ -z "${DOCKER_PARAMS[$DOCR]}" ]; then
 				DOCKER_PARAMS[$DOCR]=""
 			fi
@@ -82,7 +101,7 @@ if [ "$DOCKER_PARAM" != "" ]; then
 	DOCKER_PARAM_FROM_FILE="1"
 fi
 
-while getopts ':hlp:D:m:A:k:t:T:' option; do
+while getopts ':hlp:D:m:A:k:t:T:r:C:' option; do
 	case "$option" in
 	h)
 		echo "$usage"
@@ -98,7 +117,7 @@ while getopts ':hlp:D:m:A:k:t:T:' option; do
 		PROMTAIL_BIN_PORT=$OPTARG
 		;;
 	r)
-		LOKI_RULE_DIR=$(readlink -m $OPTARG)
+		LOKI_RULE_DIR=$OPTARG
 		;;
 	l)
 		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
@@ -140,6 +159,12 @@ while getopts ':hlp:D:m:A:k:t:T:' option; do
 		;;
 	esac
 done
+if [ ! -d "$LOKI_RULE_DIR" ]; then
+	echo "Error: the Loki rules directory $LOKI_RULE_DIR does not exist" >&2
+	exit 1
+fi
+# docker needs an absolute path; readlink -m is not there on macOS
+LOKI_RULE_DIR=$(CDPATH= cd -- "$LOKI_RULE_DIR" >/dev/null && pwd)
 if [ -z $LOKI_PORT ]; then
 	LOKI_PORT=3100
 	LOKI_NAME=loki
@@ -181,11 +206,23 @@ if [ -z $ALERT_MANAGER_ADDRESS ]; then
 	fi
 fi
 
-sed "s/ALERTMANAGER/$ALERT_MANAGER_ADDRESS/" loki/conf/loki-config.template.yaml >loki/conf/loki-config.yaml
+# The Alertmanager address, the retention and, as a quoted YAML string, the
+# cluster label of the alerts; awk reads them from the environment, so no
+# value needs escaping.
+if [ -n "$CLUSTER_LABEL" ]; then
+	CLUSTER_LABEL_YAML="'${CLUSTER_LABEL//\'/\'\'}'"
+fi
+AM="$ALERT_MANAGER_ADDRESS" RETENTION="$LOKI_RETENTION" CLUSTER_LABEL_YAML="$CLUSTER_LABEL_YAML" awk '
+	/^ *# CLUSTER_LABEL$/ {
+		if (ENVIRON["CLUSTER_LABEL_YAML"] != "") { print "  external_labels:"; print "    cluster: " ENVIRON["CLUSTER_LABEL_YAML"] }
+		next
+	}
+	/^ *retention_period:/ && ENVIRON["RETENTION"] != "" { print "  retention_period: " ENVIRON["RETENTION"]; next }
+	{ sub(/ALERTMANAGER/, ENVIRON["AM"]); print }' loki/conf/loki-config.template.yaml >loki/conf/loki-config.yaml
 
 docker run -d $DOCKER_PARAM ${DOCKER_LIMITS["loki"]} -i $PORT_MAPPING \
 	$USER_PERMISSIONS \
-	-v $LOKI_RULE_DIR:/etc/loki/rules/fake:z \
+	-v "$LOKI_RULE_DIR":/etc/loki/rules/fake:z \
 	-v $LOKI_CONF_DIR:/mnt/config:z \
 	$LOKI_DIR \
 	--name $LOKI_NAME docker.io/grafana/loki:$LOKI_VERSION $LOKI_COMMANDS --config.file=/mnt/config/loki-config.yaml ${DOCKER_PARAMS["loki"]}

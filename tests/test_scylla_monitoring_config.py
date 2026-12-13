@@ -225,6 +225,37 @@ def test_start_all_values():
             assert jobs[job]["static_configs"][0]["labels"]["cluster"] == "#1234"
 
 
+def test_loki_section():
+    """loki: the data directory, the retention, and the rules, which the
+    watcher writes in a directory of their own for --loki-rules-dir."""
+    cfg = example()
+    argv, _ = smc.normalize(cfg, DIRS)
+    assert values(argv, "-k") == ["/data/loki"] and values(argv, "--loki-retention") == ["7d"]
+    assert values(argv, "--loki-rules-dir") == ["/srv/monitoring/config-build/live/loki_rules"]
+    with tempfile.TemporaryDirectory() as tmp:
+        smc.render(cfg, tmp)
+        path = os.path.join(tmp, "loki_rules", "rules.yml")
+        assert yaml.safe_load(open(path)) == cfg["loki"]["alert_rules"]
+        # no groups: an empty directory, which is no Loki alerts
+        cfg["loki"]["alert_rules"] = {"groups": []}
+        smc.render(cfg, tmp)
+        assert not os.path.exists(path)
+        assert "--loki-rules-dir" in smc.normalize(cfg, DIRS)[0]
+        # no section: the shipped rules
+        del cfg["loki"]["alert_rules"]
+        assert "--loki-rules-dir" not in smc.normalize(cfg, DIRS)[0]
+        # storage.loki_dir, the older place of the directory, has to agree
+        cfg["storage"]["loki_dir"] = "/data/loki"
+        assert values(smc.normalize(cfg, DIRS)[0], "-k") == ["/data/loki"]
+        cfg["storage"]["loki_dir"] = "/other"
+        assert rejected(smc.normalize, cfg, DIRS) == "loki.dir: storage.loki_dir names another directory"
+        for bad in ({"retention": "7 days"}, {"retention": "1h2d"}, {"retention": ""}, {"alert_rules": {}}, {"alert_rules": {"groups": [{"name": "x"}]}},
+                    {"alert_rules": {"groups": [{"name": "x", "rules": [{"alert": "a"}]}]}}):
+            cfg = example()
+            cfg["loki"] = bad
+            assert rejected(smc.load, write_config(tmp, cfg)).startswith("loki."), bad
+
+
 def stack_copy(tmp):
     """The files prometheus-config.sh needs, in a monitoring directory of its own."""
     os.makedirs(os.path.join(tmp, "prometheus"))
@@ -360,6 +391,24 @@ def test_check_status():
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             assert smc.check(args, ok) == 1
         assert out.getvalue().startswith("rejected: stack.log_collector: must be one of")
+        # a rules directory of the user's own has to exist before anything stops
+        cfg = example()
+        del cfg["loki"]["alert_rules"]
+        # only the watcher's own directory may be missing; without Loki the directory is not used
+        for flags, code in (("--loki-rules-dir /no/such/dir", 1), ("--loki-rules-dir " + tmp, 0),
+                            ("--loki-rules-dir %s/config-build/live/loki-rulse" % tmp, 1),
+                            ("--loki-rules-dir /no/such/dir --no-log-collector", 0)):
+            cfg["stack"]["extra_flags"] = [flags]
+            args.config_file = [write_config(tmp, cfg)]
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+                assert smc.check(args, ok) == code
+        cfg["stack"]["extra_flags"] = ["--loki-rules-dir /no/such/dir"]
+        args.config_file = [write_config(tmp, cfg)]
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            assert smc.check(args, ok) == 1
+        assert out.getvalue().startswith("rejected: --loki-rules-dir: the directory does not exist")
         # secrets are masked in the printed command line
         cfg = example()
         cfg["grafana"]["env"]["GF_AUTH_CLIENT_SECRET"] = "s3cret"
@@ -440,7 +489,12 @@ def test_plan():
     assert actions(lambda c: c["alert_rules"]["groups"].append({"name": "x", "rules": []})) == {"reload_prometheus"}
     assert actions(lambda c: c.pop("alert_rules")) == {"restart_stack"}
     assert actions(lambda c: c["alertmanager_config"].update(receivers=[])) == {"reload_alertmanager"}
-    assert actions(lambda c: c.update(cluster="c2")) == {"render_prometheus_config", "reload_prometheus"}
+    # Loki reads the cluster label of its alerts when it starts
+    assert actions(lambda c: c.update(cluster="c2")) == {"restart_stack"}
+    # Loki reads its rules again by itself; the directory comes and goes with a restart
+    assert actions(lambda c: c["loki"]["alert_rules"]["groups"].clear()) == set()
+    assert actions(lambda c: c["loki"].pop("alert_rules")) == {"restart_stack"}
+    assert actions(lambda c: c["loki"].update(retention="2w")) == {"restart_stack"}
     assert actions(lambda c: c["grafana"].update(admin_password="x")) == {"grafana_password"}
     assert actions(lambda c: c["grafana"]["datasource"].update(scylla_password="x")) == {"grafana_datasource"}
     assert actions(lambda c: c["grafana"].update(default_theme="dark")) == {"restart_stack"}
@@ -761,12 +815,12 @@ def test_apply_compose():
         assert environ["THANOS_PORT"] == "10911"
         assert os.stat(os.path.join(tmp, ".env")).st_mode & 0o777 == 0o600
         assert os.path.exists(os.path.join(tmp, "docker-compose.yml"))
-        # the cluster label: make_compose.py's prometheus-config.sh command, then a reload
+        # the cluster label: compose up, which recreates Prometheus and Loki for their new configs
         host.commands.clear()
         cfg["generation"] = "g2"
         cfg["cluster"] = "cluster2"
         assert apply(args, stack, host, cfg) == 0
-        assert names(host) == ["prometheus-config.sh -m"]
+        assert names(host) == ["prometheus-config.sh -m", "grafana-datasource.sh", "docker compose"]
         # a restart is compose up alone, which recreates only what changed
         host.commands.clear()
         cfg["generation"] = "g3"
