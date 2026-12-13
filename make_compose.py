@@ -37,10 +37,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SHELL_VARS = r'''
 . ./versions.sh
 [ -f "$1" ] && . "$1"
+__arrays=" $(builtin compgen -A arrayvar | tr '\n' ' ')"
 for __v in $(compgen -v); do
 	case "$__v" in __*) continue ;; esac
-	case "$(declare -p "$__v" 2>/dev/null)" in
-	"declare -A"* | "declare -a"*)
+	# not declare -p in a subshell for each variable, which takes most of the time
+	case "$__arrays" in
+	*" $__v "*)
 		declare -n __r="$__v"
 		printf 'A\0%s\0' "$__v"
 		for __k in "${!__r[@]}"; do printf '%s\0%s\0' "$__k" "${__r[$__k]}"; done
