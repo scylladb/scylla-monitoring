@@ -266,6 +266,18 @@ def listed(v, name):
     return [value] if value else []
 
 
+def renamed(text, flags):
+    """A start script's options, as words, under the names start-all.sh
+    gives them; a value attached to its option (-p3102) becomes its own word."""
+    words = []
+    for word in shlex.split(text):
+        if word[:2] in flags and len(word) > 2:
+            words += [flags[word[:2]], word[2:]]
+        else:
+            words.append(flags.get(word, word))
+    return words
+
+
 def options(argv, v, paths):
     """start-all.sh's option handling, over the variables from env.sh."""
     o = {
@@ -288,7 +300,7 @@ def options(argv, v, paths):
         "consul": "", "ldap": "", "admin_password": v.get("GRAFANA_ADMIN_PASSWORD", ""),
         "dashboards": [], "grafana_env": [], "am_commands": [], "prom_args": [],
         "solution": "", "am_dir": "", "loki_dir": "", "log_collector": v.get("LOG_COLLECTOR", "") or "alloy",
-        "run_loki": v.get("RUN_LOKI", "1") == "1", "renderer": (v.get("RUN_RENDERER", "-E") or "-E") != "",
+        "run_loki": (v.get("RUN_LOKI") or "1") == "1", "renderer": (v.get("RUN_RENDERER", "-E") or "-E") != "",
         "thanos_sc": v.get("RUN_THANOS_SC", "0") == "1", "thanos": v.get("RUN_THANOS", "0") == "1",
         "local_thanos": v.get("RUN_LOCAL_THANOS", "") == "1", "no_thanos_datasource": bool(v.get("NO_THANOS_DATASOURCE")),
         "auto_restart": False, "victoria_metrics": False, "auth": v.get("GRAFANA_AUTH", "false"),
@@ -313,9 +325,9 @@ def options(argv, v, paths):
     for name in ("CONSUL_ADDRESS", "LDAP_FILE", "SPECIFIC_SOLUTION", "ALERT_MANAGER_DIR", "LOKI_DIR",
                  "GRAFNA_ANONYMOUS_ROLE"):
         words += shlex.split(v.get(name, ""))
-    words += [{"-p": "-m"}.get(w, w) for w in shlex.split(v.get("ALERTMANAGER_PORT_CMD", ""))]
-    loki_flags = {"-p": "--loki-port", "-t": "--promtail-port", "-T": "--promtail-binary-port"}
-    words += [loki_flags.get(w, w) for w in shlex.split(v.get("LOKI_PORT_CMD", ""))]
+    words += renamed(v.get("ALERTMANAGER_PORT_CMD", ""), {"-p": "-m"})
+    words += renamed(v.get("LOKI_PORT_CMD", ""),
+                     {"-p": "--loki-port", "-t": "--promtail-port", "-T": "--promtail-binary-port"})
     env_words = len(words)
     for word in argv:
         if word == "--traefik":
