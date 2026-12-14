@@ -826,15 +826,37 @@ class Stack:
                 os.path.basename(cmd[2]), cmd[3]))
 
     def host(self, argv):
-        bind = option(argv, "-A")
+        """The address the components answer on: -A, else env.sh's
+        BIND_ADDRESS, which holds the address with its colon."""
+        bind = self.options(argv)["bind"]
+        bind = bind[:-1] if bind.endswith(":") else bind
         return bind if bind and bind != "0.0.0.0" else "127.0.0.1"
 
-    def ports(self, argv):
+    def options(self, argv):
+        """start-all.sh's options for argv, over env.sh and the environment,
+        as make_compose.py reads them; when env.sh cannot be read, or holds
+        -h, on which make_compose.py exits, the options and defaults alone."""
+        import make_compose
+        cwd = self.dirs.monitoring
+        try:
+            v = make_compose.shell_vars(cwd, dict(os.environ), os.path.join(cwd, "env.sh"))
+            return make_compose.options(argv, v, make_compose.Paths(cwd))
+        except (Exception, SystemExit) as e:
+            # values may be secrets: the type only
+            print("warning: cannot read env.sh: %s; using the options and the default ports" % type(e).__name__,
+                  file=sys.stderr)
+            return make_compose.options(argv, {}, make_compose.Paths(cwd))
+
+    def ports(self, argv, o=None):
         """The published ports, as start-all.sh works them out: the defaults,
-        the port options, and for a secondary stack the ports versions.sh
-        assigns it, which replace the options."""
-        ports = {"prometheus": option(argv, "-p", "9090"), "grafana": option(argv, "-g", "3000"),
-                 "alertmanager": option(argv, "-m", "9093"), "loki": option(argv, "--loki-port", "3100")}
+        env.sh, the port options, and for a secondary stack the ports
+        versions.sh assigns it, which replace the options."""
+        import make_compose
+        o = o or self.options(argv)
+        # under host networking Loki listens on 3100, whatever its port
+        host_net = make_compose.HOST_NET.search(o["docker_param"])
+        ports = {"prometheus": o["prom_port"] or "9090", "grafana": o["grafana_port"] or "3000",
+                 "alertmanager": o["am_port"] or "9093", "loki": "3100" if host_net else o["loki_port"] or "3100"}
         stack = option(argv, "--stack")
         if stack:
             out = self.run(["bash", "-c", '. ./versions.sh && echo "${STACK_PROMETHEUS[$1]} ${STACK_GRAFANA[$1]} '
@@ -846,14 +868,17 @@ class Stack:
         return ports
 
     def components(self, argv):
-        """The components the configuration runs: (name, port, ready path)."""
-        ports = self.ports(argv)
+        """The components the configuration runs: (name, port, ready path).
+        env.sh's SKIP_ALERTMANAGER=1 and RUN_LOKI=0 count, as for start-all.sh."""
+        o = self.options(argv)
+        ports = self.ports(argv, o)
         prometheus_ready = "/health" if "--victoria-metrics" in argv else "/-/ready"
         result = [("prometheus", ports["prometheus"], prometheus_ready), ("grafana", ports["grafana"], "/api/health")]
-        if "--no-alertmanager" not in argv:
+        # an archive runs neither Alertmanager nor Loki
+        if not o["skip_alertmanager"] and not o["archive"]:
             result.append(("alertmanager", ports["alertmanager"], "/-/ready"))
         # a secondary stack runs no Loki
-        if option(argv, "--log-collector", "alloy") != "none" and not option(argv, "--stack"):
+        if o["run_loki"] and o["log_collector"] != "none" and not o["archive"] and not o["stack"]:
             result.append(("loki", ports["loki"], "/ready"))
         return result
 
@@ -926,9 +951,13 @@ class Stack:
 
     def kill_all(self, argv, traefik):
         cmd = ["./kill-all.sh"]
-        for opt in ("-p", "-g", "-m", "--loki-port", "--promtail-port", "--alloy-port", "--stack"):
-            if option(argv, opt):
-                cmd += [opt, option(argv, opt)]
+        # with env.sh's ports, which name the containers and which
+        # kill-all.sh does not read
+        o = self.options(argv)
+        for opt, name in (("-p", "prom_port"), ("-g", "grafana_port"), ("-m", "am_port"), ("--loki-port", "loki_port"),
+                          ("--promtail-port", "promtail_port"), ("--alloy-port", "alloy_port"), ("--stack", "stack")):
+            if o[name]:
+                cmd += [opt, o[name]]
         # traefik is shared by every stack in the directory; removed only
         # when this configuration runs it, or ran it before
         self.sh(cmd + (["--traefik"] if traefik else []))
@@ -1029,7 +1058,7 @@ class Stack:
 
     def grafana_name(self, argv):
         out = self.run(["bash", "-c", '[ -f env.sh ] && . ./env.sh; . ./network-lib.sh; grafana_container_name "$1"',
-                        "_", self.ports(argv)["grafana"] if option(argv, "--stack") else option(argv, "-g", "")],
+                        "_", self.ports(argv)["grafana"] if option(argv, "--stack") else self.options(argv)["grafana_port"]],
                        cwd=self.dirs.monitoring, stdout=subprocess.PIPE,
                        universal_newlines=True)
         return out.stdout.strip()
@@ -1119,7 +1148,8 @@ class Stack:
 
     def health(self, argv, cfg, timeout=None):
         """Waits until every component answers its readiness endpoint."""
-        pending = {name: "http://%s:%s%s" % (self.host(argv), port, path) for name, port, path in self.components(argv)}
+        host = self.host(argv)
+        pending = {name: "http://%s:%s%s" % (host, port, path) for name, port, path in self.components(argv)}
         if cfg.get("tls", {}).get("enabled"):
             pending["traefik"] = "http://localhost:8080/ping"
         start = time.monotonic()
@@ -1191,7 +1221,7 @@ class Stack:
             if "reload_prometheus" in actions:
                 with timed("apply: reload_prometheus"):
                     self.reload(argv, "prometheus")
-            if "reload_alertmanager" in actions and "--no-alertmanager" not in argv:
+            if "reload_alertmanager" in actions and "alertmanager" in [c[0] for c in self.components(argv)]:
                 with timed("apply: reload_alertmanager"):
                     self.reload(argv, "alertmanager")
             if "grafana_datasource" in actions:

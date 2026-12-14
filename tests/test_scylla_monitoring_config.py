@@ -2141,6 +2141,162 @@ def test_start_traefik_quick_startup():
         assert start() == ["curl"]
 
 
+def test_env_ports():
+    """env.sh moves a component's port, or runs no Loki or Alertmanager, for
+    the health check, the reloads, the Grafana container lookup and the port
+    check as it does for start-all.sh, in start-all.sh and in compose mode;
+    an option wins over env.sh, and an env.sh that cannot be read leaves the
+    options and the defaults."""
+    import make_compose
+    for compose in (False, True):
+        with tempfile.TemporaryDirectory() as tmp:
+            host = FakeHost()
+            args, stack = make_stack(tmp, host)
+            stack.default_compose = compose
+
+            def build(argv, environ, cwd):
+                result = make_compose.Stack()
+                result.compose = {"services": {}}
+                result.commands = [["./prometheus-config.sh", "-m", "aalert:9093"]]
+                return result
+            stack.compose_build = build
+            cfg = example()
+            cfg["tls"]["enabled"] = False
+            assert apply(args, stack, host, cfg) == 0
+            dirs = smc.make_dirs(args)
+            argv, _ = smc.normalize(cfg, dirs)
+            env_file = os.path.join(tmp, "env.sh")
+            calls, probes = [], []
+            stack.http = lambda method, url: calls.append((method, re.search(r":(\d+)(/.*)", url).groups())) or 200
+            stack.listening = lambda h, port: probes.append(port) or True
+
+            def seen(env):
+                """With env as env.sh: the ports the health check asks, by
+                component, and the ports the port check probes."""
+                smc.write_file(env_file, env)
+                calls.clear()
+                probes.clear()
+                assert quiet(smc.stack_up, dirs, stack)[0] is True
+                assert quiet(smc.container_down, dirs, stack)[0] is False
+                paths = {"/-/ready": "prometheus", "/api/health": "grafana", "/ready": "loki"}
+                health = {}
+                for _, (port, path) in calls:
+                    # Prometheus and Alertmanager share a ready path
+                    name = "alertmanager" if path == "/-/ready" and "prometheus" in health else paths[path]
+                    health[name] = port
+                # the port check probes every component the health check waits for
+                assert set(health.values()) <= set(probes), (env, health, probes)
+                return health
+
+            def reloaded(name):
+                calls.clear()
+                stack.reload(argv, name)
+                return calls
+
+            defaults = {"prometheus": "9090", "grafana": "3000", "alertmanager": "9093", "loki": "3100"}
+            assert seen("") == defaults
+            for env, moved in (
+                    ("PROMETHEUS_PORT=9091\n", {"prometheus": "9091"}),
+                    # start-all.sh keeps GRAFANA_PORT as its flag
+                    ('GRAFANA_PORT="-g 3001"\n', {"grafana": "3001"}),
+                    ("ALERTMANAGER_PORT=9094\n", {"alertmanager": "9094"}),
+                    ('ALERTMANAGER_PORT_CMD="-p 9095"\n', {"alertmanager": "9095"}),
+                    ("LOKI_PORT=3101\n", {"loki": "3101"}),
+                    ('LOKI_PORT_CMD="-p 3102"\n', {"loki": "3102"}),
+                    # a value attached to its option, as getopts takes it
+                    ('ALERTMANAGER_PORT_CMD="-p9095"\nLOKI_PORT_CMD="-p3102"\n',
+                     {"alertmanager": "9095", "loki": "3102"})):
+                assert seen(env) == dict(defaults, **moved), env
+            # an empty RUN_LOKI runs Loki, as for start-all.sh
+            assert seen("RUN_LOKI=\n") == defaults
+            no_loki = {k: v for k, v in defaults.items() if k != "loki"}
+            assert seen("RUN_LOKI=0\n") == no_loki
+            assert "12345" not in probes  # nor its log collector
+            assert seen("SKIP_ALERTMANAGER=1\n") == {k: v for k, v in defaults.items() if k != "alertmanager"}
+
+            # the reloads go to the moved ports
+            smc.write_file(env_file, "PROMETHEUS_PORT=9091\nALERTMANAGER_PORT=9094\n")
+            assert reloaded("prometheus") == [("POST", ("9091", "/-/reload"))]
+            assert reloaded("alertmanager") == [("POST", ("9094", "/-/reload"))]
+            # and a changed Alertmanager configuration reloads it there, or
+            # nothing when env.sh runs no Alertmanager
+            for n, (env, expected) in enumerate((("ALERTMANAGER_PORT=9094\n", [("POST", ("9094", "/-/reload"))]),
+                                                 ("SKIP_ALERTMANAGER=1\n", []))):
+                smc.write_file(env_file, env)
+                cfg["alertmanager_config"]["receivers"] = [{"name": "r%d" % n}]
+                cfg["alertmanager_config"]["route"] = {"receiver": "r%d" % n}
+                cfg["generation"] = "am%d" % n
+                calls.clear()
+                assert apply(args, stack, host, cfg) == 0
+                assert [c for c in calls if c[0] == "POST"] == expected, (env, calls)
+
+            # kill-all.sh, which does not read env.sh, is given its ports, which
+            # name the containers; an option wins over env.sh
+            smc.write_file(env_file, 'PROMETHEUS_PORT=9091\nGRAFANA_PORT="-g 3001"\nALERTMANAGER_PORT=9094\n'
+                                     'LOKI_PORT_CMD="-p 3102 -t 9081"\nALLOY_PORT=12346\n')
+            host.commands.clear()
+            stack.kill_all(argv + ["-g", "3002"], False)
+            assert host.commands[-1][0] == ["./kill-all.sh", "-p", "9091", "-g", "3002", "-m", "9094", "--loki-port",
+                                            "3102", "--promtail-port", "9081", "--alloy-port", "12346"]
+            os.remove(env_file)
+            stack.kill_all(argv, False)
+            assert host.commands[-1][0] == ["./kill-all.sh"]
+            # the Grafana container, which start-grafana.sh names after its port
+            smc.write_file(env_file, 'GRAFANA_PORT="-g 3001"\n')
+            lookups = []
+            run = stack.run
+            stack.run = lambda cmd, **kw: lookups.append(cmd[-1]) or run(cmd, **kw)
+            stack.grafana_name(argv)
+            # an option wins over env.sh
+            stack.grafana_name(argv + ["-g", "3002"])
+            assert lookups == ["3001", "3002"], lookups
+            stack.run = run
+            smc.write_file(env_file, "PROMETHEUS_PORT=9091\nLOKI_PORT=3101\nSKIP_ALERTMANAGER=1\n")
+            assert stack.components(argv + ["-p", "9092", "--loki-port", "3103"]) == [
+                ("prometheus", "9092", "/-/ready"), ("grafana", "3000", "/api/health"), ("loki", "3103", "/ready")]
+            # under host networking Loki listens on 3100, whatever its port
+            assert ("loki", "3100", "/ready") in stack.components(argv + ["-l"])
+            # a secondary stack takes the ports versions.sh assigns it
+            assert stack.components(argv + ["--stack", "2"]) == [
+                ("prometheus", "9052", "/-/ready"), ("grafana", "3002", "/api/health")]
+
+            # an env.sh that cannot be read, or holds -h, on which
+            # make_compose.py exits: the options and the defaults
+            for env, error in (("echo hi\ncompgen() { echo PROMETHEUS_PORT; }\nPROMETHEUS_PORT=9091\n", "IndexError"),
+                               ('PROMETHEUS_PORT=9091\nLOKI_PORT_CMD="-h"\n', "SystemExit")):
+                smc.write_file(env_file, env)
+                components, out = quiet(stack.components, argv + ["-g", "3002"])
+                assert [c[1] for c in components] == ["9090", "3002", "9093", "3100"], (env, components)
+                assert out.endswith("warning: cannot read env.sh: %s; using the options and the default ports\n"
+                                    % error), out
+
+            # BIND_ADDRESS, which holds the address with its colon, moves the
+            # address the health check, the reloads and the port check use;
+            # -A wins over it
+            smc.write_file(env_file, "BIND_ADDRESS=10.1.1.1:\n")
+            assert stack.host(argv) == "127.0.0.1"  # the file's -A
+            cfg["stack"].pop("bind_address")
+            cfg["generation"] = "bind"
+            assert apply(args, stack, host, cfg) == 0
+            argv, _ = smc.normalize(cfg, dirs)
+            assert "-A" not in argv and stack.host(argv) == "10.1.1.1"
+            assert stack.host(argv + ["-A", "10.2.2.2"]) == "10.2.2.2"
+            urls, hosts = [], []
+            stack.http = lambda method, url: urls.append(url) or 200
+            stack.listening = lambda h, port: hosts.append(h) or True
+            assert quiet(smc.stack_up, dirs, stack)[0] is True
+            stack.reload(argv, "prometheus")
+            stack.reload(argv, "alertmanager")
+            assert len(urls) == 6 and all(u.startswith("http://10.1.1.1:") for u in urls), urls
+            assert quiet(smc.container_down, dirs, stack)[0] is False
+            assert hosts and set(hosts) == {"10.1.1.1"}, hosts
+            # every address, and no BIND_ADDRESS: the loopback address
+            smc.write_file(env_file, "BIND_ADDRESS=0.0.0.0:\n")
+            assert stack.host(argv) == "127.0.0.1"
+            os.remove(env_file)
+            assert stack.host(argv) == "127.0.0.1"
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
