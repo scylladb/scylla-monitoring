@@ -828,8 +828,13 @@ class Stack:
     def host(self, argv):
         """The address the components answer on: -A, else env.sh's
         BIND_ADDRESS, which holds the address with its colon."""
-        bind = self.options(argv)["bind"]
-        bind = bind[:-1] if bind.endswith(":") else bind
+        import make_compose
+        bind = option(argv, "-A")
+        if not bind:
+            o = self.options(argv)
+            # on the host network no port is published, on any address
+            if not make_compose.HOST_NET.search(o["docker_param"]):
+                bind = o["bind"][:-1] if o["bind"].endswith(":") else o["bind"]
         return bind if bind and bind != "0.0.0.0" else "127.0.0.1"
 
     def options(self, argv):
