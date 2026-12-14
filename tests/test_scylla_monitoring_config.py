@@ -2273,23 +2273,30 @@ def test_env_ports():
             # BIND_ADDRESS, which holds the address with its colon, moves the
             # address the health check, the reloads and the port check use;
             # -A wins over it
+            def addresses(argv):
+                """The addresses the health check and the reloads ask, and
+                the port check probes."""
+                urls, hosts = [], []
+                stack.http = lambda method, url: urls.append(url) or 200
+                stack.listening = lambda h, port: hosts.append(h) or True
+                assert quiet(smc.stack_up, dirs, stack)[0] is True
+                stack.reload(argv, "prometheus")
+                stack.reload(argv, "alertmanager")
+                assert quiet(smc.container_down, dirs, stack)[0] is False
+                assert len(urls) == 6 and hosts, (urls, hosts)
+                return {re.match(r"http://([^:]+):", u).group(1) for u in urls} | set(hosts)
+
             smc.write_file(env_file, "BIND_ADDRESS=10.1.1.1:\n")
-            assert stack.host(argv) == "127.0.0.1"  # the file's -A
+            assert "-A" in argv and addresses(argv) == {"127.0.0.1"}  # the file's -A
             cfg["stack"].pop("bind_address")
             cfg["generation"] = "bind"
             assert apply(args, stack, host, cfg) == 0
             argv, _ = smc.normalize(cfg, dirs)
-            assert "-A" not in argv and stack.host(argv) == "10.1.1.1"
+            assert "-A" not in argv and addresses(argv) == {"10.1.1.1"}
             assert stack.host(argv + ["-A", "10.2.2.2"]) == "10.2.2.2"
-            urls, hosts = [], []
-            stack.http = lambda method, url: urls.append(url) or 200
-            stack.listening = lambda h, port: hosts.append(h) or True
-            assert quiet(smc.stack_up, dirs, stack)[0] is True
-            stack.reload(argv, "prometheus")
-            stack.reload(argv, "alertmanager")
-            assert len(urls) == 6 and all(u.startswith("http://10.1.1.1:") for u in urls), urls
-            assert quiet(smc.container_down, dirs, stack)[0] is False
-            assert hosts and set(hosts) == {"10.1.1.1"}, hosts
+            # on the host network no port is published: BIND_ADDRESS does not apply
+            assert stack.host(argv + ["-l"]) == "127.0.0.1"
+            assert stack.host(argv + ["-l", "-A", "10.2.2.2"]) == "10.2.2.2"
             # every address, and no BIND_ADDRESS: the loopback address
             smc.write_file(env_file, "BIND_ADDRESS=0.0.0.0:\n")
             assert stack.host(argv) == "127.0.0.1"
