@@ -1,6 +1,6 @@
-===============================
-Scylla Monitoring Stack Advisor
-===============================
+=================================
+Common Issues and Recommendations
+=================================
 
 .. toctree::
    :glob:
@@ -9,21 +9,38 @@ Scylla Monitoring Stack Advisor
 
    *
 
-The Scylla Monitoring Stack Advisor is an element of the Scylla Monitoring Stack that recognizes bad practices, bad configurations, and potential problems and advises on how to solve them.
+Some ways of using ScyllaDB hurt performance or availability even when the cluster itself is healthy.
+Typical examples are queries that are not prepared, clients that are not token-aware, and consistency levels that cannot survive a node failure.
 
-For example, the Advisor could warn about using large cells. Large cells in the data usually indicate a problem with the data model or a problem with the client code, and can impact system performance.
+Scylla Monitoring Stack reports many of these situations in its alerts and dashboards.
+Each page below explains one of them: what it means, why it matters, and how to fix it.
 
-Each Advisor issue is explained in detail:
+Client and driver
+=================
+
+* :doc:`Some queries are non-prepared <cqlNonPrepared>`
+* :doc:`Some SELECT queries are non-paged <cqlNonPaged>`
+* :doc:`Some queries are not token-aware <cqlNoTokenAware>`
+* :doc:`CQL queries are not balanced among shards <nonBalancedcqlTraffic>`
+* :doc:`Prepared statements cache eviction <preparedCacheEviction>`
+
+Queries and consistency
+=======================
 
 * :doc:`Some queries use ALLOW FILTERING <cqlAllowFiltering>`
 * :doc:`Some queries use Consistency Level: ALL <cqlCLAll>`
 * :doc:`Some queries use Consistency Level: ANY <cqlCLAny>`
-* :doc:`Some queries are not token-aware <cqlNoTokenAware>`
-* :doc:`Some SELECT queries are non-paged <cqlNonPaged>`
-* :doc:`Some queries are non-prepared <cqlNonPrepared>`
-* :doc:`Some operation failed due to unsatisfied consistency level <nodeCLErrors>`
-* :doc:`I/O Errors can indicate a node with a faulty disk <nodeIOErrors>`
+
+Errors
+======
+
+* :doc:`Some operations failed due to unsatisfied consistency level <nodeCLErrors>`
 * :doc:`Some operations failed on the replica side <nodeLocalErrors>`
-* :doc:`CQL queries are not balanced among shards  <nonBalancedcqlTraffic>`
-* :doc:`Prepared statements cache eviction <preparedCacheEviction>`
 * :doc:`Requests to strongly consistent tables fail <scRequestErrors>`
+* :doc:`I/O Errors can indicate a node with a faulty disk <nodeIOErrors>`
+
+Load
+====
+
+* :doc:`Heavy compaction <heavyCompaction>`
+* :doc:`System overload <systemOverload>`
