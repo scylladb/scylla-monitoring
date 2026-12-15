@@ -12,6 +12,84 @@
                 ]
             },
             {
+                "title": "Compare tables",
+                "collapse": false,
+                "variables": [
+                    {
+                        "kind": "SwitchVariable",
+                        "spec": {
+                            "name": "cmp_all_tables",
+                            "label": "All tables",
+                            "description": "Show all tables instead of the 50 largest",
+                            "current": "50",
+                            "enabledValue": "100000",
+                            "disabledValue": "50",
+                            "hide": "dontHide",
+                            "skipUrlSync": false
+                        }
+                    },
+                    {
+                        "class": "query_variable_all",
+                        "spec/name": "cmp_ks",
+                        "spec/label": "keyspaces",
+                        "spec/description": "The keyspaces whose tables are compared.",
+                        "spec/query/spec/__legacyStringValue": "label_values(scylla_column_family_total_disk_space{cluster=\"$cluster\"}, ks)"
+                    },
+                    {
+                        "class": "query_variable_all",
+                        "spec/name": "cmp_table",
+                        "spec/label": "tables",
+                        "spec/description": "The tables to compare, as keyspace:table. The list holds the 50 largest tables of the selected keyspaces on the selected nodes, unless All tables is on.",
+                        "spec/query/spec/__legacyStringValue": "query_result(label_join(topk($cmp_all_tables, sum by (ks, cf) (scylla_column_family_total_disk_space{cluster=\"$cluster\", ks=~\"$cmp_ks\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"})), \"ks_cf\", \":\", \"ks\", \"cf\"))",
+                        "spec/regex": "/.*ks_cf=\"([^\"]+)\".*/"
+                    }
+                ],
+                "rows": [
+                    {
+                        "class": "row",
+                        "hideHeader": true,
+                        "panels": [
+                            {
+                                "span": 4,
+                                "class": "bytes_panel",
+                                "spec/title": "Total disk space by table",
+                                "spec/description": "Disk space of each selected table, summed over the selected nodes.\n\nscylla_column_family_total_disk_space",
+                                "spec/data/spec/queries": [
+                                    {
+                                        "class": "ks_cf_query",
+                                        "spec/query/spec/expr": "label_replace(label_join(sum by (ks, cf) (scylla_column_family_total_disk_space{cluster=\"$cluster\", ks=~\"$cmp_ks\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}) and on(ks, cf) topk($cmp_all_tables, sum by (ks, cf) (scylla_column_family_total_disk_space{cluster=\"$cluster\", ks=~\"$cmp_ks\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"} @ end())), \"ks_cf\", \":\", \"ks\", \"cf\"), \"keep\", \"1\", \"ks_cf\", \"$cmp_table\") and on(keep) label_replace(vector(1), \"keep\", \"1\", \"\", \"\")"
+                                    }
+                                ]
+                            },
+                            {
+                                "span": 4,
+                                "class": "rps_panel",
+                                "spec/title": "Reads by table",
+                                "spec/description": "Reads of each selected table, summed over the selected nodes.\n\nscylla_column_family_read_latency_count",
+                                "spec/data/spec/queries": [
+                                    {
+                                        "class": "ks_cf_query",
+                                        "spec/query/spec/expr": "label_replace(label_join(sum by (ks, cf) (rate(scylla_column_family_read_latency_count{cluster=\"$cluster\", ks=~\"$cmp_ks\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}[$__rate_interval])) and on(ks, cf) topk($cmp_all_tables, sum by (ks, cf) (scylla_column_family_total_disk_space{cluster=\"$cluster\", ks=~\"$cmp_ks\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"} @ end())), \"ks_cf\", \":\", \"ks\", \"cf\"), \"keep\", \"1\", \"ks_cf\", \"$cmp_table\") and on(keep) label_replace(vector(1), \"keep\", \"1\", \"\", \"\")"
+                                    }
+                                ]
+                            },
+                            {
+                                "span": 4,
+                                "class": "wps_panel",
+                                "spec/title": "Writes by table",
+                                "spec/description": "Writes of each selected table, summed over the selected nodes.\n\nscylla_column_family_write_latency_count",
+                                "spec/data/spec/queries": [
+                                    {
+                                        "class": "ks_cf_query",
+                                        "spec/query/spec/expr": "label_replace(label_join(sum by (ks, cf) (rate(scylla_column_family_write_latency_count{cluster=\"$cluster\", ks=~\"$cmp_ks\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"}[$__rate_interval])) and on(ks, cf) topk($cmp_all_tables, sum by (ks, cf) (scylla_column_family_total_disk_space{cluster=\"$cluster\", ks=~\"$cmp_ks\", dc=~\"$dc\", rack=~\"$rack\", instance=~\"$node\"} @ end())), \"ks_cf\", \":\", \"ks\", \"cf\"), \"keep\", \"1\", \"ks_cf\", \"$cmp_table\") and on(keep) label_replace(vector(1), \"keep\", \"1\", \"\", \"\")"
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
                 "title": "Tables",
                 "collapse": false,
                 "variables": [
