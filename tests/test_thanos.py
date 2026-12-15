@@ -6,7 +6,8 @@
 # the sidecar as a store and answers PromQL with the Prometheus data, the
 # cluster label is a replica label unless -R is given, and the Grafana
 # datasource points at the query. Skipped without docker or the images.
-# start-thanos.sh always publishes ports 10903 and 10904, so they must be free.
+# start-thanos.sh always publishes ports 10903 and 10904, and the sidecar's
+# default HTTP port is 10912, so they must be free.
 # Run: python3 tests/test_thanos.py
 import json
 import os
@@ -30,6 +31,7 @@ PROM = "aprom-" + PROM_PORT  # the name start-thanos-sc.sh looks for with PROMET
 SIDECAR = "sidecartest"      # start-thanos-sc.sh -n test
 QUERY = "thanos-test"
 SC_PORT = "10991"
+SC_HTTP_PORT = "10992"
 URL = "http://127.0.0.1:10904"
 DATASOURCE = "grafana/provisioning/datasources/thanos.yaml"
 CONTAINERS = [QUERY, SIDECAR, PROM]
@@ -80,6 +82,15 @@ def start_query(*args):
     wait_for("the query to be ready", lambda: urllib.request.urlopen(URL + "/-/ready", timeout=10).status == 200)
 
 
+def start_sidecar(data, http_port, *args):
+    docker("rm", "-f", SIDECAR, check=False)
+    subprocess.run(["./start-thanos-sc.sh", "-d", data, "-D", "--net " + NET, "-n", "test", "-A", "127.0.0.1",
+                    "-p", SC_PORT] + list(args), check=True, stdout=subprocess.DEVNULL,
+                   env=dict(os.environ, PROMETHEUS_PORT=PROM_PORT))
+    wait_for("the sidecar on port " + http_port, lambda: urllib.request.urlopen(
+        "http://127.0.0.1:%s/-/ready" % http_port, timeout=10).status == 200)
+
+
 def test_thanos(tmp, prometheus_image):
     data = os.path.join(tmp, "data")
     os.makedirs(data)
@@ -91,10 +102,10 @@ def test_thanos(tmp, prometheus_image):
                     prometheus_image, "--config.file=/etc/prometheus/prometheus.yml",
                     "--storage.tsdb.path=/prometheus"], check=True, stdout=subprocess.DEVNULL)
 
-    # the sidecar, without -a, reaches Prometheus by the name start-all.sh gives it
-    subprocess.run(["./start-thanos-sc.sh", "-d", data, "-D", "--net " + NET, "-n", "test", "-A", "127.0.0.1",
-                    "-p", SC_PORT], check=True, stdout=subprocess.DEVNULL,
-                   env=dict(os.environ, PROMETHEUS_PORT=PROM_PORT))
+    # the sidecar's HTTP is published on 10912, or on the port -H gives;
+    # without -a, the sidecar reaches Prometheus by the name start-all.sh gives it
+    start_sidecar(data, "10912")
+    start_sidecar(data, SC_HTTP_PORT, "-H", SC_HTTP_PORT)
 
     # --thanos: cluster is the replica label, so it is dropped from the results
     start_query()
@@ -132,7 +143,7 @@ if __name__ == "__main__":
             sys.exit("a %s container exists and the test would remove it; remove it first" % name)
     if docker("network", "inspect", NET, check=False).returncode == 0:
         sys.exit("a %s network exists and the test would remove it; remove it first" % NET)
-    busy = [p for p in (10903, 10904, int(SC_PORT)) if not port_free(p)]
+    busy = [p for p in (10903, 10904, 10912, int(SC_PORT), int(SC_HTTP_PORT)) if not port_free(p)]
     if busy:
         sys.exit("ports %s are in use; start-thanos.sh needs them" % busy)
     # start-thanos.sh writes the Grafana datasource in the monitoring directory; put back what was there

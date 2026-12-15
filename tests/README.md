@@ -22,8 +22,9 @@ the Thanos test. Without them, a test is skipped:
 tests/run.sh tests/test_loki.py tests/test_thanos.py
 ```
 
-`tests/test_thanos.py` needs ports 10903 and 10904 free, because
-`start-thanos.sh` always publishes them.
+`tests/test_thanos.py` needs ports 10903, 10904, 10912, 10991 and 10992
+free: `start-thanos.sh` always publishes the first two, 10912 is the default
+HTTP port of the sidecar, and the test gives the sidecar the last two.
 
 Each test is a standalone Python 3 script with plain `assert`s; it exits
 non-zero when a check fails, and 77 when it is skipped. A test changes to
