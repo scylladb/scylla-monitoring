@@ -12,16 +12,23 @@ Run some of them, with their paths relative to the repository root:
 tests/run.sh tests/test_make_dashboards_layout.py
 ```
 
-`tests/test_loki.py` starts a real Loki with docker and takes a minute, so
-`tests/run.sh` runs it only when it is given:
+`tests/test_loki.py` and `tests/test_thanos.py` start real servers with
+docker and take a minute, so `tests/run.sh` runs them only when they are given.
+They need docker and the images at the versions `versions.sh` sets:
+`grafana/loki` for the Loki test, `thanosio/thanos` and `prom/prometheus` for
+the Thanos test. Without them, a test is skipped:
 
 ```
-tests/run.sh tests/test_loki.py
+tests/run.sh tests/test_loki.py tests/test_thanos.py
 ```
+
+`tests/test_thanos.py` needs ports 10903 and 10904 free, because
+`start-thanos.sh` always publishes them.
 
 Each test is a standalone Python 3 script with plain `assert`s; it exits
-non-zero when a check fails. A test changes to the repository root before
-importing the module it tests, so it also runs directly:
+non-zero when a check fails, and 77 when it is skipped. A test changes to
+the repository root before importing the module it tests, so it also runs
+directly:
 
 ```
 python3 tests/test_make_dashboards_layout.py
