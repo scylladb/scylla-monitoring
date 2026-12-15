@@ -1,0 +1,142 @@
+# The advisor alerts: each one reports a way of using ScyllaDB that hurts performance or availability.
+# They are in a file of their own, so a deployment can load them without the other alerts.
+groups:
+- name: scylla.advisor.rules
+  rules:
+  - alert: cqlNonPrepared
+    expr: cql:non_prepared > 0
+    for: 10s
+    labels:
+      severity: "info"
+      advisor: "cqlOptimization"
+      dashboard: "cql"
+      description: 'Some queries are non-prepared'
+      summary: non prepared statements
+  - alert: cql:non_paged_no_system
+    expr: cql:non_paged > 0
+    for: 10s
+    labels:
+      severity: "info"
+      advisor: "cqlOptimization"
+      dashboard: "cql"
+      status: "1"
+      description: 'Some SELECT queries are non-paged'
+      summary: non paged statements
+  - alert: cqlNoTokenAware
+    expr: cql:non_token_aware > 0
+    for: 10s
+    labels:
+      severity: "info"
+      advisor: "cqlOptimization"
+      dashboard: "cql"
+      description: 'Some queries are not token-aware'
+      summary: non token aware statements
+  - alert: cqlAllowFiltering
+    expr: cql:allow_filtering > 0
+    for: 10s
+    labels:
+      severity: "info"
+      advisor: "cqlOptimization"
+      dashboard: "cql"
+      description: 'Some queries use ALLOW FILTERING'
+      summary: Allow filtering queries
+  - alert: cqlCLAny
+    expr: cql:any_queries > 0
+    for: 10s
+    labels:
+      severity: "info"
+      advisor: "cqlOptimization"
+      dashboard: "cql"
+      description: 'Some queries use Consistency Level: ANY'
+      summary: non prepared statements
+  - alert: cqlCLAll
+    expr: cql:all_queries > 0
+    for: 10s
+    labels:
+      severity: "info"
+      advisor: "cqlOptimization"
+      dashboard: "cql"
+      description: 'Some queries use Consistency Level: ALL'
+      summary: non prepared statements
+  - alert: nonBalancedcqlTraffic
+    expr: abs(rate(scylla_cql_updates{conditional="no"}[1m]) - scalar(avg(rate(scylla_cql_updates{conditional="no"}[1m]))))/scalar(stddev(rate(scylla_cql_updates{conditional="no"}[1m]))+100) > 2
+    for: 3m
+    labels:
+      severity: "info"
+      status: "1"
+      advisor: "balanced"
+      dashboard: "cql"
+      description: 'CQL queries are not balanced among shards {{ $labels.instance }} shard {{ $labels.shard }}'
+      summary: CQL queries are not balanced
+  - alert: nodeLocalErrors
+    expr: sum(errors:local_failed) by (cluster, instance) > 0
+    for: 10s
+    labels:
+      severity: "info"
+      advisor: "operationError"
+      dashboard: "scylla-detailed"
+      description: 'Some operation failed at the replica side'
+      summary: Replica side Level error
+  - alert: nodeIOErrors
+    expr: sum(rate(scylla_reactor_aio_errors[60s])) by (cluster, instance) > 0
+    for: 10s
+    labels:
+      severity: "info"
+      advisor: "operationError"
+      dashboard: "OS-master"
+      description: 'IO Errors can indicate a node with a faulty disk {{ $labels.instance }}'
+      summary: IO Disk Error
+  - alert: nodeCLErrors
+    expr: sum(errors:operation_unavailable) by (cluster, dc) > 0
+    for: 10s
+    labels:
+      severity: "error"
+      advisor: "operationError"
+      dashboard: "scylla-detailed"
+      description: 'Some operation failed due to consistency level in DC {{ $labels.dc }}, not enough replicas are available'
+      summary: Consistency Level error
+  - alert: scRequestErrors
+    expr: label_replace((sum(rate(scylla_strong_consistency_coordinator_write_errors{reason=~"timeout|status_unknown|unavailable"}[1m])) by (cluster, instance, reason) > 0.1) / on(cluster, instance) group_left() sum(rate(scylla_strong_consistency_coordinator_write_latency_summary_count[1m])) by (cluster, instance) > 0.01, "op", "writes", "", "") or label_replace((sum(rate(scylla_strong_consistency_coordinator_read_errors{reason=~"timeout|unavailable"}[1m])) by (cluster, instance, reason) > 0.1) / on(cluster, instance) group_left() sum(rate(scylla_strong_consistency_coordinator_read_latency_summary_count[1m])) by (cluster, instance) > 0.01, "op", "reads", "", "")
+    for: 5m
+    labels:
+      severity: "error"
+      advisor: "operationError"
+      dashboard: "scylla-detailed"
+      description: 'More than 1% of the strongly consistent {{ $labels.op }} on {{ $labels.instance }} fail with reason {{ $labels.reason }}'
+      summary: Strongly consistent requests fail
+  - alert: preparedCacheEviction
+    expr: sum(rate(scylla_cql_prepared_cache_evictions[2m])) by (cluster) + sum(rate(scylla_cql_authorized_prepared_statements_cache_evictions[2m])) by (cluster) > 100
+    for: 5m
+    labels:
+      severity: "info"
+      advisor: "preparedEviction"
+      dashboard: "scylla-detailed"
+      description: 'The prepared-statement cache is being continuously evicted, which could indicate a problem in your prepared-statement usage logic.'
+      summary: Prepared cache eviction
+  - alert: heavyCompaction
+    expr: max(scylla_scheduler_shares{group="compaction"}) by (cluster) >= 1000
+    for: 20m
+    labels:
+      severity: "info"
+      advisor: "heavyCompaction"
+      dashboard: "scylla-detailed"
+      description: 'Compaction load increases to a level it can interfere with the system behaviour. If this persists set the compaction share to a static level.'
+      summary: Heavy compaction load
+  - alert: shedRequests
+    expr: max(sum(rate(scylla_transport_requests_shed[60s])) by (instance,cluster)/sum(rate(scylla_transport_requests_served{}[60s])) by (instance, cluster)) by(cluster) > 0.01
+    for: 5m
+    labels:
+      severity: "info"
+      advisor: "systemOverload"
+      dashboard: "scylla-detailed"
+      description: 'More than 1% of the requests got shed, this is an indication of an overload, consider system resize.'
+      summary: System is overloaded
+  - alert: cappedTombstone
+    expr: changes(scylla_sstables_capped_tombstone_deletion_time[1h]) > 0
+    for: 1m
+    labels:
+      severity: "info"
+      advisor: "cappedTombstone"
+      dashboard: "scylla-detailed"
+      description: 'Tombstone delete time was set too far in the future and was capped'
+      summary: Tobmstone delete time is capped

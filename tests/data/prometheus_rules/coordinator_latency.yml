@@ -131,3 +131,38 @@ tests:
             value: 790
           - labels: '{by="cluster", cluster="cn", dd="1", quantile="0.5", scheduling_group_name="sl:sc"}'
             value: 2656
+  # The non-prepared share counts QUERY messages only (MONITOR-162)
+  - interval: 20s
+    input_series:
+      # prep: no QUERY messages; it prepares before every execute, so many statements are parsed
+      - series: 'scylla_transport_cql_requests_count{cluster="prep", dc="d", rack="r", instance="n1", shard="0", kind="QUERY"}'
+        values: '0+0x30'
+      - series: 'scylla_transport_cql_requests_count{cluster="prep", dc="d", rack="r", instance="n1", shard="0", kind="EXECUTE"}'
+        values: '0+20000x30'
+      - series: 'scylla_transport_cql_requests_count{cluster="prep", dc="d", rack="r", instance="n1", shard="0", kind="PREPARE"}'
+        values: '0+20000x30'
+      - series: 'scylla_query_processor_statements_prepared{cluster="prep", dc="d", rack="r", instance="n1", shard="0"}'
+        values: '0+40000x30'
+      # half: 300 QUERY, 200 EXECUTE and 100 BATCH messages per second
+      - series: 'scylla_transport_cql_requests_count{cluster="half", dc="d", rack="r", instance="n1", shard="0", kind="QUERY"}'
+        values: '0+6000x30'
+      - series: 'scylla_transport_cql_requests_count{cluster="half", dc="d", rack="r", instance="n1", shard="0", kind="EXECUTE"}'
+        values: '0+4000x30'
+      - series: 'scylla_transport_cql_requests_count{cluster="half", dc="d", rack="r", instance="n1", shard="0", kind="BATCH"}'
+        values: '0+2000x30'
+      # the requests of the driver itself do not count
+      - series: 'scylla_transport_cql_requests_count{cluster="half", dc="d", rack="r", instance="n1", shard="0", kind="QUERY", scheduling_group_name="sl:driver"}'
+        values: '0+6000x30'
+      # low: all the requests are QUERY messages, below 100 per second
+      - series: 'scylla_transport_cql_requests_count{cluster="low", dc="d", rack="r", instance="n1", shard="0", kind="QUERY"}'
+        values: '0+1000x30'
+    promql_expr_test:
+      - expr: cql:non_prepared
+        eval_time: 5m
+        exp_samples:
+          - labels: 'cql:non_prepared{by="cluster", cluster="prep", dd="1"}'
+            value: 0
+          - labels: 'cql:non_prepared{by="cluster", cluster="half", dd="1"}'
+            value: 0.5
+          - labels: 'cql:non_prepared{by="cluster", cluster="low", dd="1"}'
+            value: 0

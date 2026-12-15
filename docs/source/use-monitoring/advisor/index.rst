@@ -22,14 +22,19 @@ Client and driver
 * :doc:`Some SELECT queries are non-paged <cqlNonPaged>`
 * :doc:`Some queries are not token-aware <cqlNoTokenAware>`
 * :doc:`CQL queries are not balanced among shards <nonBalancedcqlTraffic>`
+* :doc:`Client connections are not balanced among shards <cqlConnectionImbalance>`
 * :doc:`Prepared statements cache eviction <preparedCacheEviction>`
 
 Queries and consistency
 =======================
 
 * :doc:`Some queries use ALLOW FILTERING <cqlAllowFiltering>`
+* :doc:`Some range scans do not use BYPASS CACHE <cqlRangeScan>`
+* :doc:`Some queries are logged batches <cqlMultiPartitionBatch>`
 * :doc:`Some queries use Consistency Level: ALL <cqlCLAll>`
 * :doc:`Some queries use Consistency Level: ANY <cqlCLAny>`
+* :doc:`Some queries are not local to the datacenter <cqlNonLocalCL>`
+* :doc:`Lightweight transactions are contended <lwtContention>`
 
 Errors
 ======
