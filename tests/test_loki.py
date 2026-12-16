@@ -119,7 +119,7 @@ if __name__ == "__main__":
     if not shutil.which("docker") or subprocess.run(["docker", "image", "inspect", image], stdout=subprocess.DEVNULL,
                                                     stderr=subprocess.DEVNULL).returncode != 0:
         print("skipped: docker or %s is not available" % image)
-        sys.exit(0)
+        sys.exit(77)  # tests/run.sh counts it as skipped
     if subprocess.run(["docker", "container", "inspect", NAME], stdout=subprocess.DEVNULL,
                       stderr=subprocess.DEVNULL).returncode == 0:
         sys.exit("a %s container exists and the test would remove it; remove it first" % NAME)

@@ -89,7 +89,7 @@ if [ "$DOCKER_PARAM" != "" ]; then
 	DOCKER_PARAM_FROM_FILE="1"
 fi
 
-while getopts ':hl:p:a:D:d:A:n:' option; do
+while getopts ':hl:p:H:a:D:d:A:n:' option; do
 	case "$option" in
 	l)
 		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
@@ -111,6 +111,9 @@ while getopts ':hl:p:a:D:d:A:n:' option; do
 		;;
 	p)
 		THANOS_SC_PORT=$OPTARG
+		;;
+	H)
+		THANOS_SC_HTTP_PORT=$OPTARG
 		;;
 	A)
 		BIND_ADDRESS="$OPTARG:"
@@ -173,8 +176,8 @@ fi
 if [ -z "$THANOS_SC_PORT" ]; then
 	THANOS_SC_PORT="10911"
 fi
-if [ -z "$THANOS_SC_PORT"  ]; then
-    THANOS_SC_HTTP_PORT="10912"
+if [ -z "$THANOS_SC_HTTP_PORT" ]; then
+	THANOS_SC_HTTP_PORT="10912"
 fi
 if [ -z "$HOST_NETWORK" ]; then
 	PORT_MAPPING="-p $BIND_ADDRESS$THANOS_SC_PORT:10911 -p $BIND_ADDRESS$THANOS_SC_HTTP_PORT:10912"
