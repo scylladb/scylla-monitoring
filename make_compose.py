@@ -19,6 +19,7 @@
 
 import datetime
 import hashlib
+import json
 import os
 import re
 import secrets
@@ -872,7 +873,11 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
                 command=["query", "--debug.name=query0", "--grpc-address=0.0.0.0:10903", "--grpc-grace-period=1s",
                          "--http-address=0.0.0.0:10904", "--http-grace-period=1s", "--query.promql-engine=thanos"]
                 + ([] if not o["thanos"] and o["local_thanos"] else ["--query.replica-label=cluster"]))
-        services["thanos"]["command"] += ["--endpoint=" + e for e in endpoints]
+        if endpoints:
+            # inline endpoint config (JSON is YAML), the replacement for the deprecated --endpoint;
+            # start-thanos.sh writes the same format
+            services["thanos"]["command"].append(
+                "--endpoint.sd-config=" + json.dumps({"endpoints": [{"address": e} for e in endpoints]}))
         if not o["no_thanos_datasource"]:
             stack.files["grafana/provisioning/datasources/thanos.yaml"] = (
                 "# config file version\napiVersion: 1\ndatasources:\n- name: thanos\n  type: prometheus\n"

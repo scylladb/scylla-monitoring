@@ -124,7 +124,7 @@ while getopts ':hlp:S:N:D:A:R' option; do
 	S)
 		IFS=','
 		for s in $OPTARG; do
-			SIDECAR+=(--endpoint=$s)
+			SIDECAR+=("{\"address\": \"$s\"}")
 		done
 		IFS=$' \t\n'
 		;;
@@ -160,6 +160,14 @@ if [ -z "$THANOS_NAME" ]; then
     THANOS_NAME=thanos
 fi
 
+# The endpoints go inline as Thanos' endpoint config (JSON is YAML), the
+# replacement for the deprecated --endpoint flag; the format matches make_compose.py.
+ENDPOINT_FLAGS=()
+if [ ${#SIDECAR[@]} -gt 0 ]; then
+	printf -v ENDPOINTS '%s, ' "${SIDECAR[@]}"
+	ENDPOINT_FLAGS=("--endpoint.sd-config={\"endpoints\": [${ENDPOINTS%, }]}")
+fi
+
 PORT_FLAGS=()
 if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
 	PORT_FLAGS=(-p ${BIND_ADDRESS}10903:10903 -p ${BIND_ADDRESS}10904:10904)
@@ -175,7 +183,7 @@ docker run -d $DOCKER_PARAM ${DOCKER_LIMITS["thanos"]} "${PORT_FLAGS[@]}" -i --n
     "--query.promql-engine=thanos" \
 	"${REPLICA_LABEL[@]}" \
 	${DOCKER_PARAMS["thanos"]} \
-	${SIDECAR[@]}
+	"${ENDPOINT_FLAGS[@]}"
 
 if [ -z "$NO_THANOS_DATASOURCE" ]; then
     update_data_source
