@@ -18,7 +18,7 @@ groups:
       annotations:
         description: '{{ $labels.instance }} logged a large partition, row, cell or collection, see its large_data log lines.'
     - alert: nonpagedQueryLimit
-      expr: sum by (instance, module) (rate({app="scylla", module="mutation_partition", severity="warning"}[1h])) > 0
+      expr: sum by (instance, module) (rate({app="scylla", module=~"mutation_partition|query", severity="warning"} |= "Memory usage of unpaged query exceeds soft limit" [1h])) > 0
       for: 20s
       labels:
         severity: "1"
