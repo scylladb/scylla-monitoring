@@ -272,6 +272,27 @@ The ``genconfig.py`` script can also use ``nodetool status`` to generate the ser
 
    nodetool status | ./genconfig.py -NS
 
+*Adding and removing nodes*
+
+When you add a node to the cluster or remove one, update the Scylla target file (``scylla_servers.yml``, or the file
+you set with ``-s``), and the ``node_exporter`` and Scylla Manager agent target files if you set them (with ``-n``
+and ``--manager-agents``, or in the target directory). Remove a node that left the cluster from the file, or Prometheus
+will keep trying to scrape it and fire a node-down alert. If you started the stack with ``--servers``, the target file
+is generated from that list; change the list, run ``kill-all.sh`` with the same ``--stack`` and port options you
+passed to ``start-all.sh``, and start the stack again instead.
+
+If you started the stack with ``--target-directory``, the directory is mounted into the Prometheus container and
+Prometheus picks up the changes on its own. There is no need to restart the Scylla Monitoring Stack.
+
+.. note::
+   Without ``--target-directory``, ``start-all.sh`` mounts each target file into the Prometheus container on its own.
+   A tool that replaces the file instead of writing into it (for example ``sed -i`` or some editors) breaks that
+   mount, and the container keeps seeing the old file. Edit the file in place to avoid this. If the file was already
+   replaced, run ``kill-all.sh`` with the same ``--stack`` and port options you passed to ``start-all.sh``, then run
+   ``start-all.sh`` again with its original options. Restarting the existing container (for example with
+   ``docker restart``) keeps the old mount. Removing the containers deletes data that is kept inside them: Prometheus
+   data without ``-d``, Grafana data without ``-G``, Loki data without ``-k`` and Alertmanager silences without ``-f``.
+
 
 2. Connect to `Scylla Manager`_ by creating ``prometheus/scylla_manager_servers.yml``
 If you are using Scylla Manager, you should set its IP and port in this file.
