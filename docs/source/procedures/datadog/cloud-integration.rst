@@ -2,31 +2,37 @@
 ScyllaDB Cloud Monitoring Datadog Integration
 =============================================
 
-To allow external server scrapping, you will need to enable the `Prometheus proxy <https://cloud.docs.scylladb.com/stable/monitoring/cloud-prom-proxy.html>`_.
-The Datadog agent reads from the proxy, which reads from the Promethues server.
+ScyllaDB Cloud runs a Prometheus server for each cluster. The ScyllaDB Cloud Prometheus Proxy exposes that Prometheus server over HTTPS, protected by a token.
+The Datadog agent runs on your server and reads the metrics from the Prometheus Proxy. You do not need to run your own Prometheus server.
+
+.. image:: cloud-datadog.png
+
+To allow the Datadog agent to read the metrics, enable the Prometheus Proxy: in the ScyllaDB Cloud console, choose `Enable Cluster Metrics <https://cloud.docs.scylladb.com/stable/operate/cloud-prom-proxy.html>`_ for your cluster.
+
+The integration consists of:
 
 1. Installing and configuring the Datadog Agent.
-2. Add Datadog recording rules.
-3. Loading ScyllaDB dashboard to Datadog.
-4. Optionally load Monitor (Alerts).
+2. Loading ScyllaDB dashboard to Datadog.
+3. Optionally load Monitor (Alerts).
 
 ScyllaDB Monitoring Datadog Integration Overview
 ================================================
 A typical ScyllaDB cluster generates thousands of metrics, sometimes even tens of thousands.
 The sheer number of metrics is too much for Datadog.
 
-Instead of letting the Datadog agent scrap all metrics, the monitoring stack marks a small subset of metrics with a label and lets the Datadog agent scrap only those.
+Instead of letting the Datadog agent scrape all metrics, the ScyllaDB Cloud Prometheus server marks a small subset of metrics with a label, and the Datadog agent reads only those through the Prometheus Proxy.
 
 Install And configure the Datadog Agent
 =======================================
 
-Start by installing DataDog Agent on a server with access to ScyllaDB Cloud Prometheus Proxy server, following `Installation <https://docs.datadoghq.com/agent/>`_ guide.
-The datadog agent should run on a machine that can reach the Prometheus Proxy server.
+Start by installing the Datadog Agent, following the `Installation <https://docs.datadoghq.com/agent/>`_ guide.
+The Datadog agent should run on a machine that can reach the ScyllaDB Cloud Prometheus Proxy over HTTPS.
 
 Once the Datadog agent is working, download the configuration file :download:`conf.yaml <cloud-conf.yaml>` move it to: /etc/datadog-agent/conf.d/prometheus.d/conf.yaml
 
 
 Edit the file. You must replace the cluster id (CLUSTER_ID) and the token (TOKEN).
+In the ScyllaDB Cloud console, click **Setup** next to **CLUSTER METRICS** to get the Prometheus Proxy configuration: the cluster id is in its ``metrics_path`` and the token is its ``bearer_token``.
 
 Post configuration
 ^^^^^^^^^^^^^^^^^^
