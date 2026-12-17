@@ -1,0 +1,172 @@
+# Tests the per-cluster recording rules of the advisor alerts, their thresholds and their guards (MONITOR-160).
+rule_files:
+  - ../../../prometheus/prom_rules/advisor.rules.yml
+evaluation_interval: 1m
+tests:
+  - interval: 20s
+    input_series:
+      # lwt: 5% of the transactions of c1 are contended, 0.5% of those of c2
+      - series: 'scylla_storage_proxy_coordinator_cas_total_operations{cluster="c1", instance="a", shard="0"}'
+        values: '0+100x90'
+      - series: 'scylla_storage_proxy_coordinator_cas_write_contention_count{cluster="c1", instance="a", shard="0"}'
+        values: '0+5x90'
+      - series: 'scylla_storage_proxy_coordinator_cas_total_operations{cluster="c2", instance="a", shard="0"}'
+        values: '0+1000x90'
+      - series: 'scylla_storage_proxy_coordinator_cas_read_contention_count{cluster="c2", instance="a", shard="0"}'
+        values: '0+5x90'
+      # consistency: c3 has two datacenters, a node of dc1 sends 10 of its 110 remote reads to dc2, and half of the queries use QUORUM
+      - series: 'scylla_reactor_utilization{cluster="c3", dc="dc1", instance="a", shard="0"}'
+        values: '1x90'
+      - series: 'scylla_reactor_utilization{cluster="c3", dc="dc2", instance="b", shard="0"}'
+        values: '1x90'
+      - series: 'scylla_storage_proxy_coordinator_reads_remote_node{cluster="c3", dc="dc1", instance="a", shard="0", datacenter="dc1"}'
+        values: '0+100x90'
+      - series: 'scylla_storage_proxy_coordinator_reads_remote_node{cluster="c3", dc="dc1", instance="a", shard="0", datacenter="dc2"}'
+        values: '0+10x90'
+      - series: 'scylla_query_processor_queries{cluster="c3", dc="dc1", instance="a", shard="0", consistency_level="QUORUM"}'
+        values: '0+50x90'
+      - series: 'scylla_query_processor_queries{cluster="c3", dc="dc1", instance="a", shard="0", consistency_level="LOCAL_QUORUM"}'
+        values: '0+50x90'
+      # consistency: c4 has one datacenter, so QUORUM is local
+      - series: 'scylla_reactor_utilization{cluster="c4", dc="dc1", instance="a", shard="0"}'
+        values: '1x90'
+      - series: 'scylla_query_processor_queries{cluster="c4", dc="dc1", instance="a", shard="0", consistency_level="QUORUM"}'
+        values: '0+50x90'
+      - series: 'scylla_storage_proxy_coordinator_reads_remote_node{cluster="c4", dc="dc1", instance="a", shard="0", datacenter="dc1"}'
+        values: '0+100x90'
+      # driver: shard 3 of c5 holds 40 connections and the others 10; c6 has one connection on a node of four shards
+      - series: 'scylla_transport_current_connections{cluster="c5", instance="a", shard="0"}'
+        values: '10x90'
+      - series: 'scylla_transport_current_connections{cluster="c5", instance="a", shard="1"}'
+        values: '10x90'
+      - series: 'scylla_transport_current_connections{cluster="c5", instance="a", shard="2"}'
+        values: '10x90'
+      - series: 'scylla_transport_current_connections{cluster="c5", instance="a", shard="3"}'
+        values: '40x90'
+      - series: 'scylla_transport_current_connections{cluster="c6", instance="a", shard="0"}'
+        values: '1x90'
+      - series: 'scylla_transport_current_connections{cluster="c6", instance="a", shard="1"}'
+        values: '0x90'
+      - series: 'scylla_transport_current_connections{cluster="c6", instance="a", shard="2"}'
+        values: '0x90'
+      - series: 'scylla_transport_current_connections{cluster="c6", instance="a", shard="3"}'
+        values: '0x90'
+      # dataModel: c7 reads one tombstone for every two rows at 200 rows per second; c8 reads more tombstones than rows at 10 rows per second
+      - series: 'scylla_cache_row_hits{cluster="c7", instance="a", shard="0"}'
+        values: '0+4000x90'
+      - series: 'scylla_cache_row_tombstone_reads{cluster="c7", instance="a", shard="0"}'
+        values: '0+2000x90'
+      - series: 'scylla_cache_row_misses{cluster="c8", instance="a", shard="0"}'
+        values: '0+200x90'
+      - series: 'scylla_cache_range_tombstone_reads{cluster="c8", instance="a", shard="0"}'
+        values: '0+400x90'
+    promql_expr_test:
+      - expr: lwt:contention
+        eval_time: 20m
+        exp_samples:
+          - labels: '{__name__="lwt:contention", cluster="c1", by="cluster", dd="1"}'
+            value: 0.05
+          - labels: '{__name__="lwt:contention", cluster="c2", by="cluster", dd="1"}'
+            value: 0.005
+      - expr: cql:cross_dc_reads
+        eval_time: 20m
+        exp_samples:
+          - labels: '{__name__="cql:cross_dc_reads", cluster="c3", by="cluster", dd="1"}'
+            value: 0.09090909090909091
+      - expr: cql:non_local_cl
+        eval_time: 20m
+        exp_samples:
+          - labels: '{__name__="cql:non_local_cl", cluster="c3", by="cluster", dd="1"}'
+            value: 0.5
+      - expr: cql:connection_imbalance
+        eval_time: 20m
+        exp_samples:
+          - labels: '{__name__="cql:connection_imbalance", cluster="c5", by="cluster", dd="1"}'
+            value: 2.2857142857142856
+      - expr: data:tombstone_reads
+        eval_time: 20m
+        exp_samples:
+          - labels: '{__name__="data:tombstone_reads", cluster="c7", by="cluster", dd="1"}'
+            value: 0.5
+    alert_rule_test:
+      # 'for: 15m' holds the alert pending until 16m
+      - alertname: lwtContention
+        eval_time: 10m
+      - alertname: lwtContention
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels:
+              cluster: c1
+              by: cluster
+              dd: "1"
+              severity: info
+              advisor: lwt
+              dashboard: cql
+              description: More than 1% of the lightweight transactions are contended
+              summary: Lightweight transactions are contended
+      - alertname: crossDCReads
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels:
+              cluster: c3
+              by: cluster
+              dd: "1"
+              severity: info
+              advisor: consistency
+              dashboard: cql
+              description: More than 1% of the reads that coordinators send to other nodes go to another datacenter
+              summary: Reads go to another datacenter
+      - alertname: cqlNonLocalCL
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels:
+              cluster: c3
+              by: cluster
+              dd: "1"
+              severity: info
+              advisor: consistency
+              dashboard: cql
+              description: More than 1% of the queries of a multi-datacenter cluster use Consistency Level ONE or QUORUM
+              summary: Queries are not local to the datacenter
+      - alertname: cqlConnectionImbalance
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels:
+              cluster: c5
+              by: cluster
+              dd: "1"
+              severity: info
+              advisor: driver
+              dashboard: cql
+              description: A shard holds more than 1.5 times the client connections of the average shard of its node
+              summary: Client connections are not balanced
+      - alertname: tombstoneHeavyReads
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels:
+              cluster: c7
+              by: cluster
+              dd: "1"
+              severity: info
+              advisor: dataModel
+              dashboard: scylla-detailed
+              description: Reads meet more than 3 tombstones for every 10 rows they read
+              summary: Reads meet many tombstones
+  - interval: 1m
+    input_series:
+      # node_exporter is scraped every minute: c9 drops one connection a minute
+      - series: 'node_netstat_TcpExt_ListenOverflows{cluster="c9", instance="a"}'
+        values: '0+1x30'
+    alert_rule_test:
+      - alertname: listenQueueOverflow
+        eval_time: 20m
+        exp_alerts:
+          - exp_labels:
+              cluster: c9
+              by: cluster
+              dd: "1"
+              severity: info
+              advisor: overload
+              dashboard: scylla-detailed
+              description: The kernel drops client connection attempts because the accept queue of a listening socket is full
+              summary: Listen queue overflows

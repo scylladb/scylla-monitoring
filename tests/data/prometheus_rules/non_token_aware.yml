@@ -1,0 +1,41 @@
+# Tests cql:non_token_aware, the share of the reads whose coordinator is not a replica (MONITOR-160).
+rule_files:
+  - ../../../prometheus/prom_rules/prometheus.latency.rules.yml
+evaluation_interval: 1m
+tests:
+  - interval: 20s
+    input_series:
+      # c1: 300 reads per second, 30 of them reach a non-replica; the driver's own reads do not count
+      - series: 'scylla_storage_proxy_coordinator_read_latency_summary_count{cluster="c1", instance="a", shard="0", scheduling_group_name="sl:default"}'
+        values: '0+6000x30'
+      - series: 'scylla_storage_proxy_coordinator_reads_coordinator_outside_replica_set{cluster="c1", instance="a", shard="0", scheduling_group_name="sl:default"}'
+        values: '0+600x30'
+      - series: 'scylla_storage_proxy_coordinator_read_latency_summary_count{cluster="c1", instance="a", shard="0", scheduling_group_name="sl:driver"}'
+        values: '0+6000x30'
+      - series: 'scylla_storage_proxy_coordinator_reads_coordinator_outside_replica_set{cluster="c1", instance="a", shard="0", scheduling_group_name="sl:driver"}'
+        values: '0+6000x30'
+      # c2: 300 reads per second, and the counter was never incremented, so it is not exported
+      - series: 'scylla_storage_proxy_coordinator_read_latency_summary_count{cluster="c2", instance="a", shard="0", scheduling_group_name="sl:default"}'
+        values: '0+6000x30'
+      # c3: 10 reads per second, all of them reach a non-replica, below the 100 reads per second floor
+      - series: 'scylla_storage_proxy_coordinator_read_latency_summary_count{cluster="c3", instance="a", shard="0", scheduling_group_name="sl:default"}'
+        values: '0+200x30'
+      - series: 'scylla_storage_proxy_coordinator_reads_coordinator_outside_replica_set{cluster="c3", instance="a", shard="0", scheduling_group_name="sl:default"}'
+        values: '0+200x30'
+      # c4: Alternator is enabled, so the cluster is left out even though 30% of its reads reach a non-replica
+      - series: 'scylla_storage_proxy_coordinator_read_latency_summary_count{cluster="c4", instance="a", shard="0", scheduling_group_name="sl:default"}'
+        values: '0+6000x30'
+      - series: 'scylla_storage_proxy_coordinator_reads_coordinator_outside_replica_set{cluster="c4", instance="a", shard="0", scheduling_group_name="sl:default"}'
+        values: '0+1800x30'
+      - series: 'scylla_alternator_total_operations{cluster="c4", instance="a", shard="0"}'
+        values: '0+1000x30'
+    promql_expr_test:
+      - expr: cql:non_token_aware
+        eval_time: 5m
+        exp_samples:
+          - labels: '{__name__="cql:non_token_aware", cluster="c1", dd="1", by="cluster"}'
+            value: 0.1
+          - labels: '{__name__="cql:non_token_aware", cluster="c2", dd="1", by="cluster"}'
+            value: 0
+          - labels: '{__name__="cql:non_token_aware", cluster="c3", dd="1", by="cluster"}'
+            value: 0
