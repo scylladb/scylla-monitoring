@@ -27,6 +27,9 @@ Prerequisites
    * - Scylla Monitoring Stack Version
      - Prometheus Version
      - Grafana Version
+   * - 4.18
+     - 3.17.0
+     - 13.4.0
    * - 4.17
      - 3.16.0
      - 13.3.1
