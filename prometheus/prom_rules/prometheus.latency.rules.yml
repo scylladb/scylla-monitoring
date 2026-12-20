@@ -10,8 +10,14 @@ groups:
     expr: sum(rate(scylla_storage_proxy_coordinator_reads_local_node[60s])) by (cluster, dc, instance, shard) + sum(rate(scylla_storage_proxy_coordinator_total_write_attempts_local_node[60s]) ) by (cluster, dc, instance, shard)
   - record: cql:all_rate1m
     expr: sum(cql:all_shardrate1m) by (cluster, dc, instance)
+  # The share of the reads whose coordinator is not a replica, on clusters with more than 100 reads per second.
+  # Writes are left out: the write counter counts each partition of a batch, and a batch over many partitions
+  # has no coordinator that is a replica of all of them. The counter exists only after its first increment.
+  # The requests of the driver itself (sl:driver) and of internal scheduling groups are left out.
+  # Clusters with Alternator enabled are left out: Alternator reads run in the same scheduling groups, and its
+  # clients are not token-aware. Alternator has no gauge; scylla_alternator_total_operations exists once it is enabled.
   - record: cql:non_token_aware
-    expr: (sum(cql:all_rate1m) by (cluster) >bool 100) * clamp_min(1-(sum(cql:local_shardrate1m) by (cluster) / sum(cql:all_rate1m) by (cluster)), 0)
+    expr: (sum(rate(scylla_storage_proxy_coordinator_read_latency_summary_count{scheduling_group_name=~"sl:.+", scheduling_group_name!="sl:driver"}[1m])) by (cluster) >bool 100) * (sum(rate(scylla_storage_proxy_coordinator_reads_coordinator_outside_replica_set{scheduling_group_name=~"sl:.+", scheduling_group_name!="sl:driver"}[1m])) by (cluster) or sum(rate(scylla_storage_proxy_coordinator_read_latency_summary_count{scheduling_group_name=~"sl:.+", scheduling_group_name!="sl:driver"}[1m])) by (cluster) * 0) / clamp_min(sum(rate(scylla_storage_proxy_coordinator_read_latency_summary_count{scheduling_group_name=~"sl:.+", scheduling_group_name!="sl:driver"}[1m])) by (cluster), 1) unless on (cluster) (max by (cluster) (scylla_alternator_total_operations) * 0)
     labels:
       dd: "1"
       by: "cluster"
@@ -27,7 +33,7 @@ groups:
   - record: cql:non_paged_no_system1m
     expr: clamp_min(sum(rate(scylla_cql_unpaged_select_queries[60s])) by (cluster, dc, instance) - sum(rate(scylla_cql_unpaged_select_queries_per_ks{ks="system"}[60s])) by (cluster, dc, instance), 0)
   - record: cql:non_paged_no_system
-    expr: (sum(cql:non_paged_no_system1m) by (cluster, dc, instance) >bool 100) * sum(cql:non_paged_no_system) by (cluster, dc, instance)/clamp_min(sum(rate(scylla_cql_reads[60s]))by (cluster, dc, instance) - sum(rate(scylla_cql_unpaged_select_queries_per_ks{ks="system"}[60s])) by (cluster, dc, instance), 0.01)
+    expr: (sum(cql:non_paged_no_system1m) by (cluster, dc, instance) >bool 100) * sum(cql:non_paged_no_system1m) by (cluster, dc, instance)/clamp_min(sum(rate(scylla_cql_reads[60s]))by (cluster, dc, instance) - sum(rate(scylla_cql_unpaged_select_queries_per_ks{ks="system"}[60s])) by (cluster, dc, instance), 0.01)
   - record: cql:non_paged
     expr: (sum(cql:non_paged_no_system1m) by (cluster) >bool 100) * sum(cql:non_paged_no_system1m) by (cluster)/clamp_min(sum(rate(scylla_cql_reads[60s]))by (cluster) - sum(rate(scylla_cql_unpaged_select_queries_per_ks{ks="system"}[60s])) by (cluster), 0.01)
     labels:

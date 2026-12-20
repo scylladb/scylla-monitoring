@@ -1,89 +1,296 @@
 # The advisor alerts: each one reports a way of using ScyllaDB that hurts performance or availability.
 # They are in a file of their own, so a deployment can load them without the other alerts.
+#
+# Every alert here has:
+# - an advisor label, the subject of the finding: driver, query, consistency or lwt (shown in the CQL dashboard),
+#   errors, overload or dataModel (shown in the Detailed dashboard). Route advisor=~".+" away from paging.
+# - a dashboard label, the dashboard that shows it: cql or scylla-detailed.
+# - a page with the alert name in docs/source/use-monitoring/advisor/.
+# tests/test_prometheus_rules.py checks all three.
+#
+# A ratio is a share of the cluster traffic; its alert fires when the share stays above the threshold for 15 minutes.
+# The recording rules below are per cluster and are evaluated before the alerts of the group. Each finding has one,
+# with by="cluster" and dd="1", so a per-cluster value of every finding can be exported (for example to Datadog).
 groups:
 - name: scylla.advisor.rules
   rules:
+  # driver
+  - record: cql:shard_imbalance
+    # The busiest shard of a node compared to the average shard of that node, on nodes with more than 100 requests per second per shard.
+    expr: max by (cluster) (max by (cluster, instance) (cql:all_shardrate1m) / avg by (cluster, instance) (cql:all_shardrate1m) and on (cluster, instance) avg by (cluster, instance) (cql:all_shardrate1m) > 100)
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: cql:connection_imbalance
+    # The shard with the most connections compared to the average shard of that node, on nodes with at least one connection per shard.
+    expr: max by (cluster) (max by (cluster, instance) (sum by (cluster, instance, shard) (scylla_transport_current_connections)) / avg by (cluster, instance) (sum by (cluster, instance, shard) (scylla_transport_current_connections)) and on (cluster, instance) avg by (cluster, instance) (sum by (cluster, instance, shard) (scylla_transport_current_connections)) >= 1)
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: cql:prepared_cache_evictions
+    # The authorized prepared statements cache is left out: its entries expire, so it evicts on almost every cluster.
+    expr: sum by (cluster) (rate(scylla_cql_prepared_cache_evictions[2m]))
+    labels:
+      by: "cluster"
+      dd: "1"
+  # query
+  - record: cql:filtered_rows_dropped
+    # The share of the rows that ALLOW FILTERING queries read and then dropped, when they read more than 100 rows per second.
+    expr: sum by (cluster) (rate(scylla_cql_filtered_rows_dropped_total[1m])) / (sum by (cluster) (rate(scylla_cql_filtered_rows_read_total[1m])) > 100)
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: cql:range_scan_no_bypass_cache
+    expr: sum by (cluster) (rate(scylla_cql_select_partition_range_scan_no_bypass_cache[1m])) / sum by (cluster) (rate(scylla_cql_reads[1m]))
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: cql:logged_batches
+    # scylla_query_processor_queries counts every statement of a batch, so the share is of the CQL requests.
+    expr: sum by (cluster) (rate(scylla_cql_batches_pure_logged[1m])) / sum by (cluster) (rate(scylla_transport_cql_requests_count{kind=~"QUERY|EXECUTE|BATCH"}[1m]))
+    labels:
+      by: "cluster"
+      dd: "1"
+  # consistency
+  - record: cql:non_local_cl
+    # The share of the queries with consistency level ONE or QUORUM, on clusters with more than one datacenter.
+    expr: (sum by (cluster) (rate(scylla_query_processor_queries{consistency_level=~"ONE|QUORUM"}[1m])) / sum by (cluster) (rate(scylla_query_processor_queries[1m]))) and on (cluster) count by (cluster) (count by (cluster, dc) (scylla_reactor_utilization{dc!=""})) > 1
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: cql:cross_dc_reads
+    # The share of the reads a coordinator sends to replicas that are in another datacenter.
+    expr: sum by (cluster) (sum by (cluster, dc, datacenter) (rate(scylla_storage_proxy_coordinator_reads_remote_node[1m])) unless on (cluster, dc, datacenter) label_replace(count by (cluster, dc) (scylla_reactor_utilization), "datacenter", "$1", "dc", "(.*)")) / sum by (cluster) (rate(scylla_storage_proxy_coordinator_reads_remote_node[1m]))
+    labels:
+      by: "cluster"
+      dd: "1"
+  # lwt
+  - record: lwt:contention
+    # The contention histograms are observed only when a transaction meets contention, so their count is the contended transactions.
+    expr: sum by (cluster) (label_replace(rate(scylla_storage_proxy_coordinator_cas_write_contention_count[1m]), "op", "write", "", "") or label_replace(rate(scylla_storage_proxy_coordinator_cas_read_contention_count[1m]), "op", "read", "", "")) / sum by (cluster) (rate(scylla_storage_proxy_coordinator_cas_total_operations[1m]))
+    labels:
+      by: "cluster"
+      dd: "1"
+  # errors
+  # The alerts of these errors name the node or the DC; the recording rules are their per-cluster totals.
+  - record: errors:io
+    expr: sum by (cluster) (rate(scylla_reactor_aio_errors[1m]))
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: errors:replica_failed
+    expr: sum by (cluster) (errors:local_failed)
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: errors:unavailable
+    expr: sum by (cluster) (errors:operation_unavailable)
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: errors:strong_consistency
+    # The share of the strongly consistent writes and reads that fail with the reasons scRequestErrors reports.
+    expr: sum by (cluster) (label_replace(rate(scylla_strong_consistency_coordinator_write_errors{reason=~"timeout|status_unknown|unavailable"}[1m]), "op", "write", "", "") or label_replace(rate(scylla_strong_consistency_coordinator_read_errors{reason=~"timeout|unavailable"}[1m]), "op", "read", "", "")) / sum by (cluster) (label_replace(rate(scylla_strong_consistency_coordinator_write_latency_summary_count[1m]), "op", "write", "", "") or label_replace(rate(scylla_strong_consistency_coordinator_read_latency_summary_count[1m]), "op", "read", "", ""))
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: errors:timeouts
+    expr: sum by (cluster) (label_replace(rate(scylla_storage_proxy_coordinator_read_timeouts[1m]), "op", "read", "", "") or label_replace(rate(scylla_storage_proxy_coordinator_write_timeouts[1m]), "op", "write", "", "")) / sum by (cluster) (label_replace(rate(scylla_storage_proxy_coordinator_read_latency_summary_count[1m]), "op", "read", "", "") or label_replace(rate(scylla_storage_proxy_coordinator_write_latency_summary_count[1m]), "op", "write", "", ""))
+    labels:
+      by: "cluster"
+      dd: "1"
+  # overload
+  - record: overload:shed_requests
+    expr: max by (cluster) (sum by (cluster, instance) (rate(scylla_transport_requests_shed[1m])) / sum by (cluster, instance) (rate(scylla_transport_requests_served[1m])))
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: overload:compaction_shares
+    expr: max by (cluster) (scylla_scheduler_shares{group="compaction"})
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: overload:hints_written
+    # Hints written for each write the coordinators handled.
+    expr: sum by (cluster) (rate(scylla_hints_manager_written[1m])) / sum by (cluster) (rate(scylla_storage_proxy_coordinator_write_latency_summary_count[1m]))
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: overload:view_updates_failed
+    expr: sum by (cluster) (rate(scylla_database_total_view_updates_failed_local[1m])) + sum by (cluster) (rate(scylla_database_total_view_updates_failed_remote[1m]))
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: overload:listen_overflows
+    # node_exporter is scraped every minute, so the window covers several samples.
+    expr: sum by (cluster) (rate(node_netstat_TcpExt_ListenOverflows[5m]))
+    labels:
+      by: "cluster"
+      dd: "1"
+  # dataModel
+  - record: data:tombstone_reads
+    # Row and range tombstones read from the cache for each row read from it.
+    expr: sum by (cluster) (label_replace(rate(scylla_cache_row_tombstone_reads[1m]), "kind", "row", "", "") or label_replace(rate(scylla_cache_range_tombstone_reads[1m]), "kind", "range", "", "")) / (sum by (cluster) (label_replace(rate(scylla_cache_row_hits[1m]), "kind", "hit", "", "") or label_replace(rate(scylla_cache_row_misses[1m]), "kind", "miss", "", "")) > 100)
+    labels:
+      by: "cluster"
+      dd: "1"
+  - record: data:capped_tombstone
+    expr: sum by (cluster) (changes(scylla_sstables_capped_tombstone_deletion_time[1h]))
+    labels:
+      by: "cluster"
+      dd: "1"
+
   - alert: cqlNonPrepared
-    expr: cql:non_prepared > 0
-    for: 10s
+    expr: cql:non_prepared > 0.01
+    for: 15m
     labels:
       severity: "info"
-      advisor: "cqlOptimization"
+      advisor: "driver"
       dashboard: "cql"
-      description: 'Some queries are non-prepared'
+      description: 'More than 1% of the queries are non-prepared'
       summary: non prepared statements
-  - alert: cql:non_paged_no_system
-    expr: cql:non_paged > 0
-    for: 10s
+  - alert: cqlNonPaged
+    expr: cql:non_paged > 0.01
+    for: 15m
     labels:
       severity: "info"
-      advisor: "cqlOptimization"
+      advisor: "driver"
       dashboard: "cql"
-      status: "1"
-      description: 'Some SELECT queries are non-paged'
+      description: 'More than 1% of the SELECT queries are non-paged'
       summary: non paged statements
   - alert: cqlNoTokenAware
-    expr: cql:non_token_aware > 0
-    for: 10s
+    expr: cql:non_token_aware > 0.05
+    for: 15m
     labels:
       severity: "info"
-      advisor: "cqlOptimization"
+      advisor: "driver"
       dashboard: "cql"
-      description: 'Some queries are not token-aware'
+      description: 'More than 5% of the queries are not token-aware'
       summary: non token aware statements
-  - alert: cqlAllowFiltering
-    expr: cql:allow_filtering > 0
-    for: 10s
+  - alert: nonBalancedcqlTraffic
+    expr: cql:shard_imbalance > 2
+    for: 15m
     labels:
       severity: "info"
-      advisor: "cqlOptimization"
+      advisor: "driver"
       dashboard: "cql"
-      description: 'Some queries use ALLOW FILTERING'
+      description: 'The busiest shard of a node serves more than twice the CQL requests of the average shard of that node'
+      summary: CQL queries are not balanced
+  - alert: cqlConnectionImbalance
+    expr: cql:connection_imbalance > 1.5
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "driver"
+      dashboard: "cql"
+      description: 'A shard holds more than 1.5 times the client connections of the average shard of its node'
+      summary: Client connections are not balanced
+  - alert: preparedCacheEviction
+    expr: cql:prepared_cache_evictions > 100
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "driver"
+      dashboard: "cql"
+      description: 'The prepared-statement cache is being continuously evicted, which could indicate a problem in your prepared-statement usage logic.'
+      summary: Prepared cache eviction
+  - alert: cqlAllowFiltering
+    expr: cql:allow_filtering > 0.01
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "query"
+      dashboard: "cql"
+      description: 'More than 1% of the reads use ALLOW FILTERING'
       summary: Allow filtering queries
+  - alert: cqlFilteredRows
+    expr: cql:filtered_rows_dropped > 0.5
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "query"
+      dashboard: "cql"
+      description: 'ALLOW FILTERING queries drop more than half of the rows they read'
+      summary: Filtering queries read rows they do not return
+  - alert: cqlRangeScan
+    expr: cql:range_scan_no_bypass_cache > 0.01
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "query"
+      dashboard: "cql"
+      description: 'More than 1% of the reads are range scans without BYPASS CACHE'
+      summary: Range scans without BYPASS CACHE
+  - alert: cqlMultiPartitionBatch
+    expr: cql:logged_batches > 0.01
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "query"
+      dashboard: "cql"
+      description: 'More than 1% of the CQL requests are logged batches'
+      summary: Logged batches
   - alert: cqlCLAny
     expr: cql:any_queries > 0
-    for: 10s
+    for: 15m
     labels:
       severity: "info"
-      advisor: "cqlOptimization"
+      advisor: "consistency"
       dashboard: "cql"
       description: 'Some queries use Consistency Level: ANY'
-      summary: non prepared statements
+      summary: Consistency Level ANY
   - alert: cqlCLAll
     expr: cql:all_queries > 0
-    for: 10s
+    for: 15m
     labels:
       severity: "info"
-      advisor: "cqlOptimization"
+      advisor: "consistency"
       dashboard: "cql"
       description: 'Some queries use Consistency Level: ALL'
-      summary: non prepared statements
-  - alert: nonBalancedcqlTraffic
-    expr: abs(rate(scylla_cql_updates{conditional="no"}[1m]) - scalar(avg(rate(scylla_cql_updates{conditional="no"}[1m]))))/scalar(stddev(rate(scylla_cql_updates{conditional="no"}[1m]))+100) > 2
-    for: 3m
+      summary: Consistency Level ALL
+  - alert: cqlNonLocalCL
+    expr: cql:non_local_cl > 0.01
+    for: 15m
     labels:
       severity: "info"
-      status: "1"
-      advisor: "balanced"
+      advisor: "consistency"
       dashboard: "cql"
-      description: 'CQL queries are not balanced among shards {{ $labels.instance }} shard {{ $labels.shard }}'
-      summary: CQL queries are not balanced
+      description: 'More than 1% of the queries of a multi-datacenter cluster use Consistency Level ONE or QUORUM'
+      summary: Queries are not local to the datacenter
+  - alert: crossDCReads
+    expr: cql:cross_dc_reads > 0.01
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "consistency"
+      dashboard: "cql"
+      description: 'More than 1% of the reads that coordinators send to other nodes go to another datacenter'
+      summary: Reads go to another datacenter
+  - alert: lwtContention
+    expr: lwt:contention > 0.01
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "lwt"
+      dashboard: "cql"
+      description: 'More than 1% of the lightweight transactions are contended'
+      summary: Lightweight transactions are contended
   - alert: nodeLocalErrors
     expr: sum(errors:local_failed) by (cluster, instance) > 0
-    for: 10s
+    for: 5m
     labels:
       severity: "info"
-      advisor: "operationError"
+      advisor: "errors"
       dashboard: "scylla-detailed"
       description: 'Some operation failed at the replica side'
       summary: Replica side Level error
   - alert: nodeIOErrors
-    expr: sum(rate(scylla_reactor_aio_errors[60s])) by (cluster, instance) > 0
+    expr: sum(rate(scylla_reactor_aio_errors[1m])) by (cluster, instance) > 0
     for: 10s
     labels:
       severity: "info"
-      advisor: "operationError"
-      dashboard: "OS-master"
+      advisor: "errors"
+      dashboard: "scylla-detailed"
       description: 'IO Errors can indicate a node with a faulty disk {{ $labels.instance }}'
       summary: IO Disk Error
   - alert: nodeCLErrors
@@ -91,7 +298,7 @@ groups:
     for: 10s
     labels:
       severity: "error"
-      advisor: "operationError"
+      advisor: "errors"
       dashboard: "scylla-detailed"
       description: 'Some operation failed due to consistency level in DC {{ $labels.dc }}, not enough replicas are available'
       summary: Consistency Level error
@@ -100,43 +307,79 @@ groups:
     for: 5m
     labels:
       severity: "error"
-      advisor: "operationError"
+      advisor: "errors"
       dashboard: "scylla-detailed"
       description: 'More than 1% of the strongly consistent {{ $labels.op }} on {{ $labels.instance }} fail with reason {{ $labels.reason }}'
       summary: Strongly consistent requests fail
-  - alert: preparedCacheEviction
-    expr: sum(rate(scylla_cql_prepared_cache_evictions[2m])) by (cluster) + sum(rate(scylla_cql_authorized_prepared_statements_cache_evictions[2m])) by (cluster) > 100
+  - alert: requestTimeouts
+    expr: errors:timeouts > 0.01
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "errors"
+      dashboard: "scylla-detailed"
+      description: 'More than 1% of the reads and writes time out'
+      summary: Requests time out
+  - alert: systemOverload
+    expr: overload:shed_requests > 0.01
     for: 5m
     labels:
       severity: "info"
-      advisor: "preparedEviction"
-      dashboard: "scylla-detailed"
-      description: 'The prepared-statement cache is being continuously evicted, which could indicate a problem in your prepared-statement usage logic.'
-      summary: Prepared cache eviction
-  - alert: heavyCompaction
-    expr: max(scylla_scheduler_shares{group="compaction"}) by (cluster) >= 1000
-    for: 20m
-    labels:
-      severity: "info"
-      advisor: "heavyCompaction"
-      dashboard: "scylla-detailed"
-      description: 'Compaction load increases to a level it can interfere with the system behaviour. If this persists set the compaction share to a static level.'
-      summary: Heavy compaction load
-  - alert: shedRequests
-    expr: max(sum(rate(scylla_transport_requests_shed[60s])) by (instance,cluster)/sum(rate(scylla_transport_requests_served{}[60s])) by (instance, cluster)) by(cluster) > 0.01
-    for: 5m
-    labels:
-      severity: "info"
-      advisor: "systemOverload"
+      advisor: "overload"
       dashboard: "scylla-detailed"
       description: 'More than 1% of the requests got shed, this is an indication of an overload, consider system resize.'
       summary: System is overloaded
+  - alert: heavyCompaction
+    expr: overload:compaction_shares >= 1000
+    for: 20m
+    labels:
+      severity: "info"
+      advisor: "overload"
+      dashboard: "scylla-detailed"
+      description: 'Compaction load increases to a level it can interfere with the system behaviour. If this persists set the compaction share to a static level.'
+      summary: Heavy compaction load
+  - alert: hintsWritten
+    expr: overload:hints_written > 0.01
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "overload"
+      dashboard: "scylla-detailed"
+      description: 'Coordinators write hints for more than 1% of the writes'
+      summary: Hints are written
+  - alert: viewUpdatesFailed
+    expr: overload:view_updates_failed > 0
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "overload"
+      dashboard: "scylla-detailed"
+      description: 'Materialized view updates fail, the views can become inconsistent with their base tables'
+      summary: View updates fail
+  - alert: listenQueueOverflow
+    expr: overload:listen_overflows > 0
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "overload"
+      dashboard: "scylla-detailed"
+      description: 'The kernel drops client connection attempts because the accept queue of a listening socket is full'
+      summary: Listen queue overflows
+  - alert: tombstoneHeavyReads
+    expr: data:tombstone_reads > 0.3
+    for: 15m
+    labels:
+      severity: "info"
+      advisor: "dataModel"
+      dashboard: "scylla-detailed"
+      description: 'Reads meet more than 3 tombstones for every 10 rows they read'
+      summary: Reads meet many tombstones
   - alert: cappedTombstone
-    expr: changes(scylla_sstables_capped_tombstone_deletion_time[1h]) > 0
+    expr: data:capped_tombstone > 0
     for: 1m
     labels:
       severity: "info"
-      advisor: "cappedTombstone"
+      advisor: "dataModel"
       dashboard: "scylla-detailed"
       description: 'Tombstone delete time was set too far in the future and was capped'
-      summary: Tobmstone delete time is capped
+      summary: Tombstone delete time is capped
