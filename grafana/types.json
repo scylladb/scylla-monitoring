@@ -210,7 +210,7 @@
       "id": "auto",
       "span": 1,
       "title": "Status",
-      "description": "The cluster status",
+      "description": "The cluster status. Each state that is active is shown; Normal means none is.\n\n- **Normal**: no operation is running and no problem is detected.\n- **Repair / Backup / Backup Repair**: a Scylla Manager repair or backup task is running.\n- **Timeouts**: read or write requests are timing out.\n- **CL Errors**: requests failed because not enough replicas were available for the requested consistency level (unavailable errors). The cluster cannot complete some operations.\n- **Unreachable Nodes**: Prometheus cannot collect metrics from one or more nodes; the node may be down.\n- **Joining Nodes**: one or more nodes are starting or joining the cluster.\n- **Leaving Nodes**: one or more nodes are leaving the cluster, are decommissioned, draining or drained.",
       "links": [],
       "data": {
          "kind": "QueryGroup",
@@ -321,6 +321,27 @@
                         }
                      },
                      "refId": "E",
+                     "hidden": false
+                  }
+               },
+               {
+                  "kind": "PanelQuery",
+                  "spec": {
+                     "query": {
+                        "kind": "DataQuery",
+                        "group": "prometheus",
+                        "version": "v0",
+                        "datasource": {
+                           "name": "prometheus"
+                        },
+                        "spec": {
+                           "expr": "sum(errors:unavailable{cluster=\"$cluster\"})>0",
+                           "instant": true,
+                           "interval": "",
+                           "legendFormat": "Unavailable"
+                        }
+                     },
+                     "refId": "F",
                      "hidden": false
                   }
                }
@@ -471,6 +492,30 @@
                                        "color": "red",
                                        "index": 0,
                                        "text": "Timeouts"
+                                    }
+                                 },
+                                 "type": "range"
+                              }
+                           ]
+                        }
+                     ]
+                  },
+                  {
+                     "matcher": {
+                        "id": "byName",
+                        "options": "Unavailable"
+                     },
+                     "properties": [
+                        {
+                           "id": "mappings",
+                           "value": [
+                              {
+                                 "options": {
+                                    "from": 0,
+                                    "result": {
+                                       "color": "red",
+                                       "index": 0,
+                                       "text": "CL Errors"
                                     }
                                  },
                                  "type": "range"
