@@ -1,9 +1,9 @@
 Minimal Production System Recommendations
 -----------------------------------------
 
-* **CPU** - For clusters with up to 100 cores use 2vCPUS, for larger clusters 4vCPUs
-* **Memory** - 15GB+ DRAM and proportional to the number of cores.
-* **Disk** - persistent disk storage is proportional to the number of cores and Prometheus retention period (see the following section)
+* **CPU** - 2 vCPUs for up to 100k series, 4 vCPUs for up to 500k series, and 8 vCPUs or more above that. Add CPUs if many users or heavy dashboards are used at the same time.
+* **Memory** - at least 8GB for the server. Prometheus needs 2GB plus |RSS_BYTES_PER_SERIES| per series (see the calculator below)
+* **Disk** - persistent disk storage is proportional to the number of series and Prometheus retention period (see the following section)
 * **Network** - 1GbE/10GbE preferred
 
 Calculating Prometheus Minimal Disk Space requirement
@@ -29,14 +29,14 @@ Calculating Prometheus Minimal Memory Space requirement
 
 Prometheus uses more memory when querying over a longer duration (e.g. looking at a dashboard on a week view would take more memory than on an hourly duration).
 
-For Prometheus alone, you should have |RSS_BYTES_PER_SERIES| of memory per series and it would use about 600MB of virtual memory per core.
+For Prometheus alone, you should have 2GB of memory plus |RSS_BYTES_PER_SERIES| per series, and it would use about 600MB of virtual memory per core.
 Because Prometheus is so memory demanding, it is a good idea to add swap, so queries with a longer duration would not crash the server.
 
 .. raw:: html
 
     <script>
         //   series     = SERIES_CONST + SERIES_PER_NODE*nodes + SERIES_PER_CORE*cores + ...  (cores = total cores)
-        //   rss_bytes  = RSS_CONST_BYTES + RSS_BYTES_PER_SERIES*series
+        //   rss_bytes  = RSS_BASE_BYTES + RSS_CONST_BYTES + RSS_BYTES_PER_SERIES*series
         //   disk_bytes = (DISK_CONST_BYTES_PER_DAY + DISK_BYTES_PER_SERIES_PER_DAY*series) * retention_days
         //                + WAL_CONST_BYTES + WAL_BYTES_PER_SERIES*series
         const SERIES_CONST = 3786;
@@ -46,6 +46,7 @@ Because Prometheus is so memory demanding, it is a good idea to add swap, so que
         const SERIES_PER_ACTIVE_TABLE_PER_NODE = 165.4;
         const SERIES_PER_SL_PER_CORE = 96.4;
         const SERIES_PER_ALTERNATOR_TABLE_PER_NODE = 20.9;
+        const RSS_BASE_BYTES = 2 * 1024 ** 3;
         const RSS_CONST_BYTES = 0;
         const RSS_BYTES_PER_SERIES = 16031;
         const DISK_CONST_BYTES_PER_DAY = 2096305;
@@ -73,14 +74,16 @@ Because Prometheus is so memory demanding, it is a good idea to add swap, so que
             const alternator = value('alternator_tables');
             const retention = value('retention');
 
-            const series = SERIES_CONST + SERIES_PER_NODE * nodes + SERIES_PER_CORE * cores
+            const series = Math.round(SERIES_CONST + SERIES_PER_NODE * nodes + SERIES_PER_CORE * cores
                 + SERIES_PER_TABLE_PER_NODE * tables * nodes + SERIES_PER_ACTIVE_TABLE_PER_NODE * active * nodes
-                + SERIES_PER_SL_PER_CORE * sl * cores + SERIES_PER_ALTERNATOR_TABLE_PER_NODE * alternator * nodes;
-            const memory = RSS_CONST_BYTES + RSS_BYTES_PER_SERIES * series;
+                + SERIES_PER_SL_PER_CORE * sl * cores + SERIES_PER_ALTERNATOR_TABLE_PER_NODE * alternator * nodes);
+            const memory = RSS_BASE_BYTES + RSS_CONST_BYTES + RSS_BYTES_PER_SERIES * series;
+            const vcpus = series <= 100000 ? "2" : series <= 500000 ? "4" : "8+";
             const disk = (DISK_CONST_BYTES_PER_DAY + DISK_BYTES_PER_SERIES_PER_DAY * series) * retention
                 + WAL_CONST_BYTES + WAL_BYTES_PER_SERIES * series;
 
-            document.getElementById('series').textContent = Math.round(series).toLocaleString();
+            document.getElementById('series').textContent = series.toLocaleString();
+            document.getElementById('vcpus').textContent = vcpus;
             document.getElementById('memory').textContent = formatBytes(memory);
             document.getElementById('disk').textContent = formatBytes(disk);
         }
@@ -99,9 +102,10 @@ Because Prometheus is so memory demanding, it is a good idea to add swap, so que
     </tr>
     </table>
     <table>
-    <tr><th># Series</th><th>Prometheus RAM</th><th>Prometheus Storage</th></tr>
+    <tr><th># Series</th><th>Prometheus vCPUs</th><th>Prometheus RAM</th><th>Prometheus Storage</th></tr>
     <tr>
     <td style="text-align:center"><span id="series">0</span></td>
+    <td style="text-align:center"><span id="vcpus">0</span></td>
     <td style="text-align:center"><span id="memory">0</span></td>
     <td style="text-align:center"><span id="disk">0</span></td>
     </tr>
