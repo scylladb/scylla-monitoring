@@ -105,7 +105,7 @@ elif [[ $(uname) == "Darwin" ]]; then
 fi
 
 function usage {
-	__usage="Usage: $(basename $0) [-h] [--version] [-e] [-d Prometheus data-dir] [-L resolve the servers from the manager running on the given address] [-G path to grafana data-dir] [-s scylla-target-file] [--servers comma separated server list] [-n node-target-file] [-l] [-v comma separated versions] [-j additional dashboard to load to Grafana, multiple params are supported] [-c grafana environment variable, multiple params are supported] [-b Prometheus command line options] [-g grafana port ] [ -p prometheus port ] [-a admin password] [-m alertmanager port] [ -M scylla-manager version ] [-D encapsulate docker param] [-r alert-manager-config] [-R prometheus-alert-file] [-N manager target file] [-A bind-to-ip-address] [-C alertmanager commands] [-Q Grafana anonymous role (Admin/Editor/Viewer)] [--allow-embedding] [--disable-embedding] [-S start with a system specific dashboard set] [-T additional-prometheus-targets] [--log-collector alloy|promtail] [--no-log-collector] [--no-alertmanager] [--no-manager] [--p999] [--loki-port port] [--loki-rules-dir dir] [--loki-retention duration] [--promtail-port port] [--alloy-port port] [--alloy-syslog-port port] [--auto-restart] [--no-renderer] [-f alertmanager-dir] [--grafana-render-token token] [--grafana-render-token-to-file path]
+	__usage="Usage: $(basename $0) [-h] [--version] [-e] [-d Prometheus data-dir] [-L resolve the servers from the manager running on the given address] [-G path to grafana data-dir] [-s scylla-target-file] [--servers comma separated server list] [-n node-target-file] [-l] [-v comma separated versions] [-j additional dashboard to load to Grafana, multiple params are supported] [-c grafana environment variable, multiple params are supported] [-b Prometheus command line options] [-g grafana port ] [ -p prometheus port ] [-a admin password] [-m alertmanager port] [ -M scylla-manager version ] [-D encapsulate docker param] [-r alert-manager-config] [-R prometheus-alert-file] [-N manager target file] [-A bind-to-ip-address] [-C alertmanager commands] [-Q Grafana anonymous role (Admin/Editor/Viewer)] [--allow-embedding] [--disable-embedding] [-S start with a system specific dashboard set] [-T additional-prometheus-targets] [--log-collector alloy|promtail] [--no-log-collector] [--no-alertmanager] [--no-manager] [--p999] [--loki-port port] [--loki-rules-dir dir] [--loki-retention duration] [--promtail-port port] [--alloy-port port] [--alloy-syslog-port port] [--no-syslog-hostname-instance] [--auto-restart] [--no-renderer] [-f alertmanager-dir] [--grafana-render-token token] [--grafana-render-token-to-file path]
 
 Options:
   -h print this help and exit
@@ -170,6 +170,9 @@ Options:
                                    Can also be set with ALLOY_PORT in env.sh/environment.
   --alloy-syslog-port port       - If set, alloy would listen for syslog on the given port number
                                    Can also be set with ALLOY_SYSLOG_PORT in env.sh/environment.
+  --no-syslog-hostname-instance  - If set, the instance label of a log line is always the address its sender
+                                   connects from. By default, a syslog hostname that is an IP address is
+                                   the instance, so nodes that send through a proxy keep their own.
   --no-cas                       - If set, Prometheus will drop all cas related metrics while scrapping
   --no-cdc                       - If set, Prometheus will drop all cdc related metrics while scrapping
   --auto-restart                 - If set, auto restarts the containers on failure.
@@ -350,6 +353,9 @@ for arg; do
 		--alloy-syslog-port)
 			LIMIT="1"
 			PARAM="alloy-syslog-port"
+			;;
+		--no-syslog-hostname-instance)
+			SYSLOG_HOSTNAME_INSTANCE_CMD="--no-syslog-hostname-instance"
 			;;
 		--no-alertmanager)
 			SKIP_ALERTMANAGER=1
@@ -1061,7 +1067,7 @@ if [ $RUN_LOKI -eq 1 ]; then
 	if [ -n "$LOKI_RETENTION" ]; then
 		LOKI_ARGS+=(--loki-retention "$LOKI_RETENTION")
 	fi
-	run_script ./start-loki.sh $NO_PROMTAIL_CMD $BIND_ADDRESS_CONFIG $LOKI_DIR $LOKI_PORT_CMD $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS -m $AM_ADDRESS "${LOKI_ARGS[@]}"
+	run_script ./start-loki.sh $NO_PROMTAIL_CMD $SYSLOG_HOSTNAME_INSTANCE_CMD $BIND_ADDRESS_CONFIG $LOKI_DIR $LOKI_PORT_CMD $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS -m $AM_ADDRESS "${LOKI_ARGS[@]}"
 	if [ $? -ne 0 ]; then
 		exit 1
 	fi
@@ -1084,7 +1090,7 @@ if [ $RUN_LOKI -eq 1 ]; then
 	fi
 	LOKI_ADDRESS=$(service_address $LOKI_NAME 3100 $LOKI_PORT)
 	if [ "$LOG_COLLECTOR" = "alloy" ]; then
-		run_script ./start-alloy.sh --loki-address $LOKI_ADDRESS ${ALLOY_PORT:+--alloy-port $ALLOY_PORT} ${ALLOY_SYSLOG_PORT:+--alloy-syslog-port $ALLOY_SYSLOG_PORT} $BIND_ADDRESS_CONFIG $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS
+		run_script ./start-alloy.sh --loki-address $LOKI_ADDRESS ${ALLOY_PORT:+--alloy-port $ALLOY_PORT} ${ALLOY_SYSLOG_PORT:+--alloy-syslog-port $ALLOY_SYSLOG_PORT} $SYSLOG_HOSTNAME_INSTANCE_CMD $BIND_ADDRESS_CONFIG $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS
 		if [ $? -ne 0 ]; then
 			exit 1
 		fi

@@ -295,6 +295,7 @@ def options(argv, v, paths):
         "prom_port": v.get("PROMETHEUS_PORT", ""), "loki_port": v.get("LOKI_PORT", ""),
         "promtail_port": "", "promtail_bin_port": "",
         "alloy_port": v.get("ALLOY_PORT", ""), "alloy_syslog_port": v.get("ALLOY_SYSLOG_PORT", ""),
+        "no_syslog_hostname_instance": False,
         "prom_targets": shlex.split(v.get("PROMETHEUS_TARGETS", "")), "anonymous_role": v.get("ANONYMOUS_ROLE", "Admin"),
         "scylla_files": listed(v, "SCYLLA_TARGET_FILES"), "node_file": "", "manager_agents": "",
         "manager_files": listed(v, "SCYLLA_MANGER_TARGET_FILES"),
@@ -424,6 +425,8 @@ def options(argv, v, paths):
             o["alloy_port"] = value
         elif opt == "--alloy-syslog-port":
             o["alloy_syslog_port"] = value
+        elif opt == "--no-syslog-hostname-instance":
+            o["no_syslog_hostname_instance"] = True
         elif opt == "--limit":
             container, rest = split_container(value, opt)
             o["limits"][container] = o["limits"].get(container, "") + " " + rest
@@ -689,12 +692,19 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
         service(loki_name, "loki", "docker.io/grafana/loki:" + v["LOKI_VERSION"], ports=ports((loki_port, 3100)),
                 volumes=volumes, user=loki_user,
                 command=["--ingester.wal-enabled=false", "--config.file=/mnt/config/loki-config.yaml"])
+        def hostname_instance(text):
+            """--no-syslog-hostname-instance: the lines from the begin mark to
+            the end mark go, as start-alloy.sh and start-loki.sh do."""
+            if not o["no_syslog_hostname_instance"]:
+                return text
+            return re.sub(r"(?m)^.*syslog-hostname-instance begin(.*\n)*?.*syslog-hostname-instance end.*\n", "", text)
+
         if o["log_collector"] == "alloy":
             alloy_port = o["alloy_port"] or "12345"
             syslog = o["alloy_syslog_port"] or "1514"
             name = "alloy-" + o["alloy_port"] if o["alloy_port"] else "alloy"
             template = open(os.path.join(cwd, "loki/alloy/config.template.alloy")).read()
-            text = template.replace("LOKI_IP", loki_address).replace("0.0.0.0:1514", "0.0.0.0:" + syslog)
+            text = hostname_instance(template.replace("LOKI_IP", loki_address).replace("0.0.0.0:1514", "0.0.0.0:" + syslog))
             stack.files["loki/alloy/build/config.alloy"] = (text, 0o644)
             service(name, "alloy", "docker.io/grafana/alloy:" + v["ALLOY_VERSION"],
                     ports=ports((alloy_port, alloy_port), (syslog, syslog)),
@@ -705,7 +715,7 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
             pt_port = o["promtail_port"] or "9080"
             name = "promtail-" + o["promtail_port"] if o["promtail_port"] else "promtail"
             template = open(os.path.join(cwd, "loki/promtail/promtail_config.template.yml")).read()
-            stack.files["loki/promtail/build/config.yml"] = (template.replace("LOKI_IP", loki_address), 0o644)
+            stack.files["loki/promtail/build/config.yml"] = (hostname_instance(template.replace("LOKI_IP", loki_address)), 0o644)
             service(name, "promtail", "docker.io/grafana/promtail:" + v["PROMTAIL_VERSION"],
                     ports=ports((pt_port, 9080), (o["promtail_bin_port"] or "1514", 1514)),
                     volumes=["./loki/promtail/build:/etc/promtail/conf:ro,z"],

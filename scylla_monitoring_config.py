@@ -70,6 +70,7 @@ OPTIONS = {
     "--target-directory": (True, "prometheus"), "--servers": (True, "prometheus"),
     "--archive": (True, "stack"), "--cluster-label": (True, "prometheus"),
     "--verbose": (False, "stack"), "--no-loki": (False, "loki"), "--no-log-collector": (False, "loki"),
+    "--no-syslog-hostname-instance": (False, "loki"),
     "--no-alertmanager": (False, "alertmanager"), "--quick-startup": (False, "stack"),
     "--no-manager": (False, "stack"), "--p999": (False, "prometheus"),
     "--no-renderer": (False, "grafana"), "--thanos-sc": (False, "thanos-sc"),

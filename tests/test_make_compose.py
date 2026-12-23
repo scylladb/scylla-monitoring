@@ -244,6 +244,15 @@ def test_generated_files():
     assert "alertmanager_url: http://aalert-9094:9093\n" in stack.files["loki/conf/loki-config.yaml"][0]
     alloy = stack.files["loki/alloy/build/config.alloy"][0]
     assert '"http://loki-3101:3100/loki/api/v1/push"' in alloy and '"0.0.0.0:1515"' in alloy
+    # the instance comes from an IP-address syslog hostname, unless --no-syslog-hostname-instance
+    assert "__syslog_message_hostname" in alloy
+    alloy = build(["-v", "2025.3", "--no-syslog-hostname-instance"] + TARGETS).files["loki/alloy/build/config.alloy"][0]
+    assert "__syslog_message_hostname" not in alloy and "syslog-hostname-instance end" not in alloy
+    assert alloy.count("rule {") == 3 and "__syslog_connection_ip_address" in alloy
+    promtail = build(["-v", "2025.3", "--log-collector", "promtail", "--no-syslog-hostname-instance"] + TARGETS)
+    relabel = yaml.safe_load(promtail.files["loki/promtail/build/config.yml"][0])["scrape_configs"][0]["relabel_configs"]
+    assert [r["source_labels"] for r in relabel] == [["__syslog_connection_ip_address"], ["__syslog_message_app_name"],
+                                                    ["__syslog_message_severity"]]
     # Loki: the default rules directory, retention and no external label
     loki = yaml.safe_load(stack.files["loki/conf/loki-config.yaml"][0])
     assert loki["limits_config"]["retention_period"] == "24h" and "external_labels" not in loki["ruler"]

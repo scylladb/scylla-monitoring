@@ -9,11 +9,13 @@ fi
 ALLOY_CONFIG_DIR=$PWD/loki/alloy/build
 DOCKER_PARAM=""
 BIND_ADDRESS=""
-usage="$(basename "$0") [-h] [-l] [--loki-address ip:port] [--alloy-port port] [--alloy-syslog-port port] [-A bind-to-ip-address] [-D encapsulate docker param] -- starts Grafana Alloy, sending syslog to Loki
+usage="$(basename "$0") [-h] [-l] [--loki-address ip:port] [--alloy-port port] [--alloy-syslog-port port] [--no-syslog-hostname-instance] [-A bind-to-ip-address] [-D encapsulate docker param] -- starts Grafana Alloy, sending syslog to Loki
 
   --loki-address ip:port    - Where to push the logs, env: ALLOY_LOKI_ADDRESS, default: the loki container.
   --alloy-port port         - Alloy's http port, env: ALLOY_PORT, default: 12345.
-  --alloy-syslog-port port  - The port Alloy listens for syslog on, env: ALLOY_SYSLOG_PORT, default: 1514."
+  --alloy-syslog-port port  - The port Alloy listens for syslog on, env: ALLOY_SYSLOG_PORT, default: 1514.
+  --no-syslog-hostname-instance - The instance label is always the address the sender connects from;
+                              by default, a syslog hostname that is an IP address is the instance."
 LIMITS=""
 VOLUMES=""
 PARAMS=""
@@ -46,6 +48,9 @@ for arg; do
 		--alloy-syslog-port)
 			LIMIT="1"
 			PARAM="alloy-syslog-port"
+			;;
+		--no-syslog-hostname-instance)
+			NO_SYSLOG_HOSTNAME_INSTANCE=1
 			;;
 		*)
 			set -- "$@" "$arg"
@@ -167,7 +172,11 @@ if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:
 fi
 
 mkdir -p $ALLOY_CONFIG_DIR
-sed -e "s/LOKI_IP/$ALLOY_LOKI_ADDRESS/" -e "s/0.0.0.0:1514/0.0.0.0:$ALLOY_SYSLOG_PORT/" loki/alloy/config.template.alloy >$ALLOY_CONFIG_DIR/config.alloy
+HOSTNAME_INSTANCE=""
+if [ "$NO_SYSLOG_HOSTNAME_INSTANCE" = "1" ]; then
+	HOSTNAME_INSTANCE="/syslog-hostname-instance begin/,/syslog-hostname-instance end/d"
+fi
+sed -e "s/LOKI_IP/$ALLOY_LOKI_ADDRESS/" -e "s/0.0.0.0:1514/0.0.0.0:$ALLOY_SYSLOG_PORT/" -e "$HOSTNAME_INSTANCE" loki/alloy/config.template.alloy >$ALLOY_CONFIG_DIR/config.alloy
 
 docker run -d $DOCKER_PARAM ${DOCKER_LIMITS["alloy"]} -i $PORT_MAPPING \
 	-v $ALLOY_CONFIG_DIR:/etc/alloy/conf:ro,z \

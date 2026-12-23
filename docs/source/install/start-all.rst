@@ -217,6 +217,12 @@ Each option can also be set with the named variable, in the environment or in ``
 Loki loads every rule file in the directory, whatever its name, and reads the directory again about once a minute, so a changed file needs no restart.
 Files in subdirectories are not loaded. An empty directory means no Loki alerts. Variable: ``LOKI_RULE_DIR``.
 
+**--no-syslog-hostname-instance** Label each log line with the address its sender connects from, always.
+By default, when the hostname of a syslog message is an IP address, that address is the ``instance`` label instead,
+so nodes that send their logs through a proxy, as traefik on a monitor with TLS, keep their own ``instance``.
+The hostname is set by the sender, so a host that can reach the syslog port can label its lines as another node;
+set this option when no node sends through a proxy. Applies to Alloy and Promtail. There is no variable for it.
+
 **--loki-retention duration** How long Loki keeps the logs, for example ``24h``, ``7d`` or ``2w``. The default is ``24h``, and ``0s`` keeps the logs forever. Write the units from the largest to the smallest (``1d12h``, not ``12h1d``). Variable: ``LOKI_RETENTION``.
 
 **--cluster-label label** The cluster the monitor serves. Besides the label it sets in Prometheus, it sets the ``cluster`` label on the alerts Loki sends, so an Alertmanager that receives alerts of many clusters can tell them apart. Variable: ``CLUSTER_LABEL``.

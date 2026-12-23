@@ -280,6 +280,8 @@ so limit who can reach it with a firewall. A node that sends its logs through tr
 
 Without traefik nothing changes: the nodes send plain syslog to port 1514 of the collector, and ``instance`` is the
 address they connect from, unless the hostname of the message is an IP address.
+With ``--no-syslog-hostname-instance`` in ``stack.extra_flags``, ``instance`` is always the address the sender connects
+from, so a host cannot label its log lines as another node; do not set it when nodes send through traefik.
 
 The ``docker`` section sets the proxy the Docker daemon uses, for example to pull images on a host without direct
 Internet access:
