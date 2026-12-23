@@ -26,6 +26,7 @@ import copy
 import json
 import re
 import os
+import sys
 import yaml
 
 strip_class = True
@@ -151,15 +152,15 @@ def get_json_file(name):
     try:
         return json.load(open(name))
     except Exception as inst:
-        print("Failed opening file:", name, inst)
-        exit(0)
+        print("Failed opening file:", name, inst, file=sys.stderr)
+        exit(1)
 def get_yaml_file(name):
     with open(name, "r") as stream:
         try:
             return yaml.safe_load(stream)
         except yaml.YAMLError as exc:
-            print("Failed opening replace file", name, exc)
-            exit(0)
+            print("Failed opening replace file", name, exc, file=sys.stderr)
+            exit(1)
 
 def get_file(f):
     if f.endswith('json'):
@@ -167,8 +168,8 @@ def get_file(f):
     elif f.endswith('yml') or f.endswith('yaml'):
         return get_yaml_file(f)
     else:
-        print("unsupported file extension ", f)
-        exit(0)
+        print("unsupported file extension ", f, file=sys.stderr)
+        exit(1)
 
 def get_exact_match(replace_file):
     if not replace_file:

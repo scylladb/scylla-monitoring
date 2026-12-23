@@ -19,11 +19,14 @@ loki.relabel "syslog" {
   }
   // A sender behind a proxy, as traefik on a TLS monitor, has the proxy's
   // address; when the syslog hostname is an IP address, it is the instance.
+  // --no-syslog-hostname-instance removes the rule down to its end mark.
+  // syslog-hostname-instance begin
   rule {
     source_labels = ["__syslog_message_hostname"]
     regex         = `(\d+\.\d+\.\d+\.\d+|[0-9a-fA-F:.]*:[0-9a-fA-F:.]*)`
     target_label  = "instance"
   }
+  // syslog-hostname-instance end
   rule {
     source_labels = ["__syslog_message_app_name"]
     target_label  = "app"
@@ -41,13 +44,12 @@ loki.process "scylla" {
     selector = `{app="scylla"}`
 
     stage.regex {
-      expression = `\[shard (?P<shard>\d+)\:?\s*\S*\] (?P<module>\S+)\s+\-\s+(?P<msg>\S.*)`
+      expression = `\[shard (?P<shard>\d+)\:?\s*\S*\] (?P<module>\S+)\s+\-\s+\S`
     }
     stage.labels {
       values = {
         shard  = "",
         module = "",
-        msg    = "",
       }
     }
   }

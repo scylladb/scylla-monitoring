@@ -105,7 +105,7 @@ elif [[ $(uname) == "Darwin" ]]; then
 fi
 
 function usage {
-	__usage="Usage: $(basename $0) [-h] [--version] [-e] [-d Prometheus data-dir] [-L resolve the servers from the manager running on the given address] [-G path to grafana data-dir] [-s scylla-target-file] [--servers comma separated server list] [-n node-target-file] [-l] [-v comma separated versions] [-j additional dashboard to load to Grafana, multiple params are supported] [-c grafana environment variable, multiple params are supported] [-b Prometheus command line options] [-g grafana port ] [ -p prometheus port ] [-a admin password] [-m alertmanager port] [ -M scylla-manager version ] [-D encapsulate docker param] [-r alert-manager-config] [-R prometheus-alert-file] [-N manager target file] [-A bind-to-ip-address] [-C alertmanager commands] [-Q Grafana anonymous role (Admin/Editor/Viewer)] [--allow-embedding] [--disable-embedding] [-S start with a system specific dashboard set] [-T additional-prometheus-targets] [--log-collector alloy|promtail] [--no-log-collector] [--no-alertmanager] [--no-manager] [--p999] [--loki-port port] [--loki-rules-dir dir] [--loki-retention duration] [--promtail-port port] [--alloy-port port] [--alloy-syslog-port port] [--auto-restart] [--no-renderer] [-f alertmanager-dir] [--grafana-render-token token] [--grafana-render-token-to-file path]
+	__usage="Usage: $(basename $0) [-h] [--version] [-e] [-d Prometheus data-dir] [-L resolve the servers from the manager running on the given address] [-G path to grafana data-dir] [-s scylla-target-file] [--servers comma separated server list] [-n node-target-file] [-l] [-v comma separated versions] [-j additional dashboard to load to Grafana, multiple params are supported] [-c grafana environment variable, multiple params are supported] [-b Prometheus command line options] [-g grafana port ] [ -p prometheus port ] [-a admin password] [-m alertmanager port] [ -M scylla-manager version ] [-D encapsulate docker param] [-r alert-manager-config] [-R prometheus-alert-file] [-N manager target file] [-A bind-to-ip-address] [-C alertmanager commands] [-Q Grafana anonymous role (Admin/Editor/Viewer)] [--allow-embedding] [--disable-embedding] [-S start with a system specific dashboard set] [-T additional-prometheus-targets] [--log-collector alloy|promtail] [--no-log-collector] [--no-alertmanager] [--no-manager] [--p999] [--loki-port port] [--loki-rules-dir dir] [--loki-retention duration] [--promtail-port port] [--alloy-port port] [--alloy-syslog-port port] [--no-syslog-hostname-instance] [--auto-restart] [--no-renderer] [-f alertmanager-dir] [--grafana-render-token token] [--grafana-render-token-to-file path]
 
 Options:
   -h print this help and exit
@@ -170,6 +170,9 @@ Options:
                                    Can also be set with ALLOY_PORT in env.sh/environment.
   --alloy-syslog-port port       - If set, alloy would listen for syslog on the given port number
                                    Can also be set with ALLOY_SYSLOG_PORT in env.sh/environment.
+  --no-syslog-hostname-instance  - If set, the instance label of a log line is always the address its sender
+                                   connects from. By default, a syslog hostname that is an IP address is
+                                   the instance, so nodes that send through a proxy keep their own.
   --no-cas                       - If set, Prometheus will drop all cas related metrics while scrapping
   --no-cdc                       - If set, Prometheus will drop all cdc related metrics while scrapping
   --auto-restart                 - If set, auto restarts the containers on failure.
@@ -350,6 +353,9 @@ for arg; do
 		--alloy-syslog-port)
 			LIMIT="1"
 			PARAM="alloy-syslog-port"
+			;;
+		--no-syslog-hostname-instance)
+			SYSLOG_HOSTNAME_INSTANCE_CMD="--no-syslog-hostname-instance"
 			;;
 		--no-alertmanager)
 			SKIP_ALERTMANAGER=1
@@ -694,7 +700,7 @@ while getopts ':hleEd:g:p:v:s:n:a:c:j:b:m:r:R:M:G:D:L:N:C:Q:A:f:P:S:T:k:' option
 		NODE_TARGET_FILE=$OPTARG
 		;;
 	l)
-		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 			DOCKER_PARAM="$DOCKER_PARAM --net=host"
 		fi
 		;;
@@ -775,6 +781,50 @@ if [ "$NO_MANAGER_ARG" = "1" ]; then
 elif [ "$MANAGER_ARG" = "1" ]; then
 	NO_MANAGER=""
 fi
+# recorded_command_line <args>: sets LAST_COMMAND_LINE to the args without
+# the secrets, as scylla.txt records them; make_compose.py's recorded() is the same.
+recorded_command_line() {
+	local arg prev="" setting
+	LAST_COMMAND_LINE=()
+	for arg in "$@"; do
+		case "$prev" in
+		-a | --grafana-render-token | --datadog-api-keys) arg="***" ;;
+		# a Grafana setting whose name says it is a secret
+		-c)
+			setting=${arg%%=*}
+			if [[ ${setting^^} =~ PASSWORD|SECRET|TOKEN|KEY ]]; then
+				arg="$setting=***"
+			fi
+			;;
+		# the values of the environment variables docker sets
+		-D) arg=$(sed -E 's/((^|[[:space:]])(-e|--env)([[:space:]]+|=)[^=[:space:]]+=)[^[:space:]]*/\1***/g' <<<"$arg") ;;
+		esac
+		LAST_COMMAND_LINE+=("$arg")
+		prev=$arg
+	done
+}
+
+# read_scylla_txt <file>: sets the variables an archive's scylla.txt records,
+# KEY=value or KEY="value" lines. An archive may come from another host, so
+# the file is read, not sourced: other keys, and values that are not a
+# version, are ignored.
+read_scylla_txt() {
+	local key value
+	while IFS='=' read -r key value || [ -n "$key" ]; do
+		case "$key" in
+		VERSIONS | MANAGER_VERSION | NO_MANAGER | RUN_ALTERNATOR | PROMETHEUS_VERSION) ;;
+		*) continue ;;
+		esac
+		value=${value#\"}
+		value=${value%\"}
+		if [[ ! $value =~ ^[A-Za-z0-9._,-]*$ ]]; then
+			log WARNING "$1: $key is ignored, its value is not a version"
+			continue
+		fi
+		printf -v "$key" '%s' "$value"
+	done <"$1"
+}
+
 if [ "$ARCHIVE" == "1" ]; then
 	PROMETHEUS_COMMAND_LINE_OPTIONS_ARRAY+=(--storage.tsdb.retention.time=100y)
 	RUN_LOKI=0
@@ -786,7 +836,7 @@ if [ "$ARCHIVE" == "1" ]; then
 		exit 1
 	fi
 	if [ -f $DATA_DIR/scylla.txt ]; then
-		. $DATA_DIR/scylla.txt
+		read_scylla_txt "$DATA_DIR/scylla.txt"
 		log INFO "Taking version from $DATA_DIR/scylla.txt"
 		log INFO "Version set to $VERSIONS"
 	else
@@ -874,10 +924,13 @@ else
 	fi
 fi
 
-if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 	if [ ! -z "$ALERTMANAGER_PORT_CMD" ] || [ ! -z "$GRAFANA_PORT" ] || [ ! -z $PROMETHEUS_PORT ]; then
 		log ERROR "Port mapping is not supported with host network, remove the -l flag from the command line"
 		exit 1
+	fi
+	if [ -n "$BIND_ADDRESS" ]; then
+		log WARNING "-A is ignored with host network (-l): the services listen on every interface of the host"
 	fi
 	HOST_NETWORK=host
 	GRAFANA_ADDRESS="-G localhost:3000"
@@ -1061,7 +1114,7 @@ if [ $RUN_LOKI -eq 1 ]; then
 	if [ -n "$LOKI_RETENTION" ]; then
 		LOKI_ARGS+=(--loki-retention "$LOKI_RETENTION")
 	fi
-	run_script ./start-loki.sh $NO_PROMTAIL_CMD $BIND_ADDRESS_CONFIG $LOKI_DIR $LOKI_PORT_CMD $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS -m $AM_ADDRESS "${LOKI_ARGS[@]}"
+	run_script ./start-loki.sh $NO_PROMTAIL_CMD $SYSLOG_HOSTNAME_INSTANCE_CMD $BIND_ADDRESS_CONFIG $LOKI_DIR $LOKI_PORT_CMD $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS -m $AM_ADDRESS "${LOKI_ARGS[@]}"
 	if [ $? -ne 0 ]; then
 		exit 1
 	fi
@@ -1084,7 +1137,7 @@ if [ $RUN_LOKI -eq 1 ]; then
 	fi
 	LOKI_ADDRESS=$(service_address $LOKI_NAME 3100 $LOKI_PORT)
 	if [ "$LOG_COLLECTOR" = "alloy" ]; then
-		run_script ./start-alloy.sh --loki-address $LOKI_ADDRESS ${ALLOY_PORT:+--alloy-port $ALLOY_PORT} ${ALLOY_SYSLOG_PORT:+--alloy-syslog-port $ALLOY_SYSLOG_PORT} $BIND_ADDRESS_CONFIG $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS
+		run_script ./start-alloy.sh --loki-address $LOKI_ADDRESS ${ALLOY_PORT:+--alloy-port $ALLOY_PORT} ${ALLOY_SYSLOG_PORT:+--alloy-syslog-port $ALLOY_SYSLOG_PORT} $SYSLOG_HOSTNAME_INSTANCE_CMD $BIND_ADDRESS_CONFIG $QUICK_STARTUP_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS
 		if [ $? -ne 0 ]; then
 			exit 1
 		fi
@@ -1150,15 +1203,8 @@ if [ "$DATA_DIR" != "" ] && [ "$ARCHIVE" != "1" ]; then
 	if [ -f $DATA_DIR/scylla.txt ]; then
 		mv $DATA_DIR/scylla.txt $DATA_DIR/scylla.$DATE.txt
 	fi
-	# the file is sourced by --archive, so the command line is quoted, and
-	# it is kept without the secrets
-	LAST_COMMAND_LINE=()
-	PREV_ARG=""
-	for arg in "$@"; do
-		case "$PREV_ARG" in -a | --grafana-render-token | --datadog-api-keys) arg="***" ;; esac
-		LAST_COMMAND_LINE+=("$arg")
-		PREV_ARG=$arg
-	done
+	# the command line is quoted, and kept without the secrets
+	recorded_command_line "$@"
 	printf 'LAST_COMMAND_LINE=%q\n' "${LAST_COMMAND_LINE[*]}" >$DATA_DIR/scylla.txt
 	echo VERSIONS='"'"$VERSIONS"'"' >>$DATA_DIR/scylla.txt
 	# Without Scylla Manager, the version none is still written next to
@@ -1274,20 +1320,20 @@ fi
 if [ $RUN_THANOS -eq 1 ]; then
 	SC_ADDRESS_FLAG=""
 	if [ $RUN_THANOS_SC -eq 1 ]; then
-		if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+		if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 			SC_ADDRESS_FLAG="-S localhost:10911"
 		else
 			SC_ADDRESS_FLAG="-S sidecar1:10911"
 		fi
 	fi
-	run_script ./start-thanos.sh $NO_THANOS_DATASOURCE -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG $SC_ADDRESS_FLAG
+	run_script ./start-thanos.sh $NO_THANOS_DATASOURCE $STACK_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG $SC_ADDRESS_FLAG
 elif [ "$RUN_LOCAL_THANOS" = "1" ]; then
-    if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+    if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
         SC_ADDRESS="localhost:10911"
     else
         SC_ADDRESS="sidecar1:10911"
     fi
-    run_script ./start-thanos.sh $NO_THANOS_DATASOURCE -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG -S $SC_ADDRESS -R
+    run_script ./start-thanos.sh $NO_THANOS_DATASOURCE $STACK_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG -S $SC_ADDRESS -R
 fi
 
 for val in "${GRAFANA_DASHBOARD_ARRAY[@]}"; do

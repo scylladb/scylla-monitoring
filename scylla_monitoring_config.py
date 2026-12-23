@@ -70,6 +70,7 @@ OPTIONS = {
     "--target-directory": (True, "prometheus"), "--servers": (True, "prometheus"),
     "--archive": (True, "stack"), "--cluster-label": (True, "prometheus"),
     "--verbose": (False, "stack"), "--no-loki": (False, "loki"), "--no-log-collector": (False, "loki"),
+    "--no-syslog-hostname-instance": (False, "loki"),
     "--no-alertmanager": (False, "alertmanager"), "--quick-startup": (False, "stack"),
     "--no-manager": (False, "stack"), "--p999": (False, "prometheus"),
     "--no-renderer": (False, "grafana"), "--thanos-sc": (False, "thanos-sc"),
@@ -619,6 +620,13 @@ def prepare(args, dirs, path, run=subprocess.run, stack=None, applying=None):
             rules_dir = os.path.normpath(os.path.join(dirs.monitoring, rules_dir))
             if rules_dir != os.path.join(dirs.live, "loki_rules") and not os.path.isdir(rules_dir):
                 raise ConfigError("--loki-rules-dir: the directory does not exist")
+        # start-traefik.sh refuses a port published outside loopback, but only
+        # after start-all.sh published it; make_compose.py checks the same
+        if cfg.get("tls", {}).get("enabled") and not (stack is not None and stack.compose):
+            if not loopback(option(argv, "-A")):
+                raise ConfigError("tls.enabled needs stack.bind_address 127.0.0.1, so traefik is the only way in")
+            if stack is not None and stack.host_network(argv):
+                raise ConfigError("tls.enabled cannot be used with host network: the stack's ports would bypass traefik")
         # The derived files hold secrets (the Alertmanager config, the TLS
         # key). The containers read them through their bind mounts, so
         # closing the build directory keeps out other host users only.
@@ -742,8 +750,9 @@ PRESENCE = {"alert_rules", "loki.alert_rules", "alertmanager_config", "targets.v
 COVERED_BY_RESTART = {"render_prometheus_config", "reload_prometheus", "reload_alertmanager",
                       "grafana_datasource", "reload_traefik", "start_traefik"}
 FIRST_APPLY = {RESTART, "systemd_dropins", "install_certs", "grafana_password", "docker_proxy", "thanos_datasource"}
-# start-all.sh --no-thanos-datasource only stops writing thanos.yaml, and
+# start-all.sh writes thanos.yaml only when it runs a Thanos query, and
 # Grafana keeps a data source it stored; this file tells Grafana to delete it.
+# start-thanos.sh --no-thanos-datasource writes the same.
 DELETE_THANOS_DATASOURCE = "apiVersion: 1\ndeleteDatasources:\n- name: thanos\n  orgId: 1\n"
 
 
@@ -1085,9 +1094,9 @@ class Stack:
         """With delete, writes thanos.yaml as a file that deletes the Thanos
         data source, in place of the one start-all.sh wrote or of none, since
         Grafana keeps a data source whose file is gone; restarts Grafana when
-        asked. Without, removes that file: start-thanos.sh writes only the
-        main stack's thanos.yaml. A named stack's Grafana reads its own
-        provisioning directory."""
+        asked. Without, removes that file, and start-thanos.sh writes the data
+        source. A named stack's Grafana reads its own provisioning
+        directory, where start-thanos.sh -s writes."""
         path = os.path.join(self.stack_dir(argv, "grafana"), "provisioning", "datasources", "thanos.yaml")
         deleting = os.path.exists(path) and open(path).read() == DELETE_THANOS_DATASOURCE
         if not delete:

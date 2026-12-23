@@ -100,7 +100,7 @@ if [ "$(id -u)" -ne 0 ]; then
 	USER_PERMISSIONS="-u $UID:$GROUPID"
 fi
 
-if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 	PORT_MAPPING="-p $BIND_ADDRESS$GRAFANA_RENDPORT:8081"
 fi
 

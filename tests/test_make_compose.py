@@ -239,11 +239,35 @@ def test_env_sh_is_read():
         assert "mem_limit" not in stack.compose["services"]["aprom"]
 
 
+def test_long_network_form():
+    # --network name=host is host networking, and -l adds nothing to it
+    for docker in ("--network name=host", "--network name=host,alias=x"):
+        stack = build(["-v", "2025.3", "-D", docker, "-l"] + TARGETS)
+        assert all(s.get("network_mode") == "host" for s in stack.compose["services"].values()), docker
+    assert mc.compose_settings("--network name=mynet,alias=x", "-D")["network"] == "mynet"
+
+
+def test_bind_address_with_host_network():
+    # host networking has no port mapping to bind, so -A is reported, not applied
+    stack = build(["-v", "2025.3", "-l", "-A", "127.0.0.1"] + TARGETS)
+    assert any(w.startswith("-A is ignored with host network") for w in stack.warnings)
+    assert not any(w.startswith("-A is ignored") for w in build(["-v", "2025.3", "-A", "127.0.0.1"] + TARGETS).warnings)
+
+
 def test_generated_files():
     stack = build(["-v", "2025.3", "-m", "9094", "--loki-port", "3101", "--alloy-syslog-port", "1515"] + TARGETS)
     assert "alertmanager_url: http://aalert-9094:9093\n" in stack.files["loki/conf/loki-config.yaml"][0]
     alloy = stack.files["loki/alloy/build/config.alloy"][0]
     assert '"http://loki-3101:3100/loki/api/v1/push"' in alloy and '"0.0.0.0:1515"' in alloy
+    # the instance comes from an IP-address syslog hostname, unless --no-syslog-hostname-instance
+    assert "__syslog_message_hostname" in alloy
+    alloy = build(["-v", "2025.3", "--no-syslog-hostname-instance"] + TARGETS).files["loki/alloy/build/config.alloy"][0]
+    assert "__syslog_message_hostname" not in alloy and "syslog-hostname-instance end" not in alloy
+    assert alloy.count("rule {") == 3 and "__syslog_connection_ip_address" in alloy
+    promtail = build(["-v", "2025.3", "--log-collector", "promtail", "--no-syslog-hostname-instance"] + TARGETS)
+    relabel = yaml.safe_load(promtail.files["loki/promtail/build/config.yml"][0])["scrape_configs"][0]["relabel_configs"]
+    assert [r["source_labels"] for r in relabel] == [["__syslog_connection_ip_address"], ["__syslog_message_app_name"],
+                                                    ["__syslog_message_severity"]]
     # Loki: the default rules directory, retention and no external label
     loki = yaml.safe_load(stack.files["loki/conf/loki-config.yaml"][0])
     assert loki["limits_config"]["retention_period"] == "24h" and "external_labels" not in loki["ruler"]
@@ -272,6 +296,13 @@ def test_generated_files():
     assert "hostname: host1\n" in stack.files[os.path.join(conf, "datadog.yaml")][0]
     assert "aprom:9090" in stack.files[os.path.join(conf, "conf.d/prometheus.d/conf.yaml")][0]
     assert "url: http://thanos:10904\n" in build(CASES["thanos"]).files["grafana/provisioning/datasources/thanos.yaml"][0]
+    # --no-thanos-datasource: the file deletes a data source an earlier start added
+    deleting = build(CASES["thanos"] + ["--no-thanos-datasource"]).files["grafana/provisioning/datasources/thanos.yaml"][0]
+    assert deleting == smc.DELETE_THANOS_DATASOURCE
+    # a named stack's Grafana reads its own provisioning directory
+    files = build(CASES["thanos"] + ["--stack", "2", "--no-thanos-datasource"]).files
+    assert "grafana/provisioning/datasources/thanos.yaml" not in files
+    assert files["grafana/stack/2/provisioning/datasources/thanos.yaml"][0] == smc.DELETE_THANOS_DATASOURCE
     servers = build(["-v", "2025.3", "--servers", "10.0.0.1,10.0.0.2", "-N",
                      os.path.join(DATA, "targets", "scylla_manager_servers.yml")]).files["prometheus/build/scylla_servers.yml"][0]
     assert servers.endswith("- targets:\n  - 10.0.0.1\n  - 10.0.0.2\n")
@@ -377,6 +408,64 @@ def test_env_sh_grafana_port():
         stack = mc.build(["-v", "2025.3"] + TARGETS, environ=ENVIRON, cwd=ROOT, env_file=env_sh, ids=(1000, 1000))
         assert stack.compose["services"]["agraf-3001"]["ports"] == ["3001:3000"]
 
+
+# start-all.sh --archive reads scylla.txt with read_scylla_txt instead of
+# sourcing it: the recorded versions are set, quoted or not, and anything
+# else in the file, a command included, is ignored.
+SCYLLA_TXT_FUNCTION = subprocess.run(["sed", "-n", "/^read_scylla_txt() {/,/^}/p", os.path.join(ROOT, "start-all.sh")],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def read_scylla_txt(text):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "scylla.txt")
+        with open(path, "w") as f:
+            f.write(text)
+        script = ('log() { echo "$1 $2" >&2; }\n' + SCYLLA_TXT_FUNCTION + 'read_scylla_txt "$1"\n'
+                  'echo "VERSIONS=$VERSIONS MANAGER_VERSION=$MANAGER_VERSION NO_MANAGER=$NO_MANAGER '
+                  'RUN_ALTERNATOR=$RUN_ALTERNATOR PROMETHEUS_VERSION=$PROMETHEUS_VERSION X=$X"\n'
+                  'ls "$2"\n')
+        # the variables it sets start unset, whatever the environment of the test
+        env = {k: v for k, v in os.environ.items() if k not in
+               ("VERSIONS", "MANAGER_VERSION", "NO_MANAGER", "RUN_ALTERNATOR", "PROMETHEUS_VERSION", "X")}
+        res = subprocess.run(["bash", "-c", script, "bash", path, tmp], capture_output=True, text=True, check=True,
+                             env=env)
+        return res.stdout.splitlines(), res.stderr
+
+
+def test_start_all_scylla_txt():
+    # as start-all.sh writes it
+    out, err = read_scylla_txt('LAST_COMMAND_LINE=-d\\ /data\\ -v\\ 2025.3\nVERSIONS="2025.3"\nMANAGER_VERSION="3.5"\n'
+                    'MONITORING_VERSION="4.17.0"\nPROMETHEUS_VERSION="v3.17.0"\nLAST_RUN="2026-12-23_10_00_00"\n'
+                    'RUN_ALTERNATOR=1')
+    assert out[0] == "VERSIONS=2025.3 MANAGER_VERSION=3.5 NO_MANAGER= RUN_ALTERNATOR=1 PROMETHEUS_VERSION=v3.17.0 X=", out
+    assert err == "", err
+
+
+def test_start_all_scylla_txt_not_sourced():
+    out, err = read_scylla_txt('VERSIONS="2025.3"\ntouch "$2/owned"\nX=1\nMANAGER_VERSION="$(touch $2/owned)"\n'
+                    'NO_MANAGER=1; touch owned\n')
+    assert out[0] == "VERSIONS=2025.3 MANAGER_VERSION= NO_MANAGER= RUN_ALTERNATOR= PROMETHEUS_VERSION= X=", out
+    assert out[1:] == ["scylla.txt"], out  # nothing ran
+    assert "MANAGER_VERSION is ignored" in err and "NO_MANAGER is ignored" in err, err
+
+
+
+def test_recorded_command_line():
+    # scylla.txt keeps the command line without the secrets, the same from
+    # start-all.sh and make_compose.py
+    argv = ["-a", "pw", "-c", "GF_SECURITY_ADMIN_PASSWORD=pw", "-c", "gf_auth_client_secret=pw",
+            "-c", "GF_USERS_DEFAULT_THEME=dark", "-D", "--env A=1 -e B=x=y --env=C=3 --env-file f --cpus=2",
+            "--grafana-render-token", "t", "-v", "2025.3"]
+    expected = ["-a", "***", "-c", "GF_SECURITY_ADMIN_PASSWORD=***", "-c", "gf_auth_client_secret=***",
+                "-c", "GF_USERS_DEFAULT_THEME=dark", "-D", "--env A=*** -e B=*** --env=C=*** --env-file f --cpus=2",
+                "--grafana-render-token", "***", "-v", "2025.3"]
+    assert mc.recorded(argv) == expected, mc.recorded(argv)
+    function = subprocess.run(["sed", "-n", "/^recorded_command_line() {/,/^}/p", os.path.join(ROOT, "start-all.sh")],
+                              capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["bash", "-c", function + 'recorded_command_line "$@"; printf "%s\\n" "${LAST_COMMAND_LINE[@]}"',
+                          "bash"] + argv, capture_output=True, text=True, check=True).stdout
+    assert out.splitlines() == expected, out
 
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):

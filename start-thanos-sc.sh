@@ -92,7 +92,7 @@ fi
 while getopts ':hl:p:H:a:D:d:A:n:' option; do
 	case "$option" in
 	l)
-		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 			DOCKER_PARAM="$DOCKER_PARAM --net=host"
 		fi
 		;;
@@ -143,7 +143,7 @@ if [ -z $DATA_DIR ]; then
 else
 	DATA_DIR="-v "$(readlink -m $DATA_DIR)":/data/prom$NAME:z"
 fi
-if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 	HOST_NETWORK=1
 fi
 # Resolved here rather than at the top of the script, because it depends on the

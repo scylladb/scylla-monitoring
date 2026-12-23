@@ -57,6 +57,25 @@ done
 
 # start-all.sh options whose value scylla.txt leaves out
 SECRET_FLAGS = {"-a", "--grafana-render-token", "--datadog-api-keys"}
+# and, as start-all.sh does, a -c setting whose name says it is a secret, and
+# the values of the environment variables in -D
+SECRET_NAME = re.compile(r"PASSWORD|SECRET|TOKEN|KEY", re.IGNORECASE)
+DOCKER_ENV = re.compile(r"((?:^|\s)(?:-e|--env)(?:\s+|=)[^=\s]+=)\S*")
+
+
+def recorded(argv):
+    """argv as scylla.txt records it, without the secrets."""
+    words = []
+    for prev, w in zip([None] + argv, argv):
+        name = w.partition("=")[0]
+        if prev in SECRET_FLAGS:
+            w = "***"
+        elif prev == "-c" and SECRET_NAME.search(name):
+            w = name + "=***"
+        elif prev == "-D":
+            w = DOCKER_ENV.sub(r"\1***", w)
+        words.append(w)
+    return words
 
 USAGE = """usage: make_compose.py [start-all.sh options] [--traefik] [--compose]
 
@@ -65,7 +84,8 @@ start-all.sh would run with the same options (see ./start-all.sh -h).
   --traefik   add traefik, from PRIVATE_IP and CERT_DIR in the environment
   --compose   also run docker compose up -d --remove-orphans"""
 
-HOST_NET = re.compile(r"(^|\s)--(net|network)(=|\s)host($|\s)")
+# --net=host, --network host, and docker's long form --network name=host
+HOST_NET = re.compile(r"(^|\s)--(net|network)(=|\s+)(name=)?host($|[\s,])")
 
 # docker run flags and the compose keys they become. Lists are appended to,
 # the others replace an earlier value.
@@ -153,6 +173,9 @@ def compose_settings(text, what):
         if name in DOCKER_IGNORED:
             continue
         if name == "--network":
+            # docker's long form, name=<network>[,alias=...], names the network too
+            if value.startswith("name=") or ",name=" in value:
+                value = dict(p.partition("=")[::2] for p in value.split(","))["name"]
             out["network"] = value
         elif name in COMPOSE_SCALARS:
             out[COMPOSE_SCALARS[name]] = value
@@ -295,6 +318,7 @@ def options(argv, v, paths):
         "prom_port": v.get("PROMETHEUS_PORT", ""), "loki_port": v.get("LOKI_PORT", ""),
         "promtail_port": "", "promtail_bin_port": "",
         "alloy_port": v.get("ALLOY_PORT", ""), "alloy_syslog_port": v.get("ALLOY_SYSLOG_PORT", ""),
+        "no_syslog_hostname_instance": False,
         "prom_targets": shlex.split(v.get("PROMETHEUS_TARGETS", "")), "anonymous_role": v.get("ANONYMOUS_ROLE", "Admin"),
         "scylla_files": listed(v, "SCYLLA_TARGET_FILES"), "node_file": "", "manager_agents": "",
         "manager_files": listed(v, "SCYLLA_MANGER_TARGET_FILES"),
@@ -424,6 +448,8 @@ def options(argv, v, paths):
             o["alloy_port"] = value
         elif opt == "--alloy-syslog-port":
             o["alloy_syslog_port"] = value
+        elif opt == "--no-syslog-hostname-instance":
+            o["no_syslog_hostname_instance"] = True
         elif opt == "--limit":
             container, rest = split_container(value, opt)
             o["limits"][container] = o["limits"].get(container, "") + " " + rest
@@ -605,6 +631,8 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
     host = network == "host"
     if host and ((o["am_port"] and o["am_port"] != "9093") or o["grafana_port"] or o["prom_port"]):
         raise ConfigError("Port mapping is not supported with host network, remove the -l flag from the command line")
+    if host and o["bind"]:
+        stack.warnings.append("-A is ignored with host network (-l): the services listen on every interface of the host")
     if network and not host and (network in ("bridge", "none", "default") or network.startswith("container:")):
         raise ConfigError("-D --network %s: compose mode needs a network that resolves names, or host" % network)
     if o["servers"] and (o["target_directory"] or consul):
@@ -689,12 +717,19 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
         service(loki_name, "loki", "docker.io/grafana/loki:" + v["LOKI_VERSION"], ports=ports((loki_port, 3100)),
                 volumes=volumes, user=loki_user,
                 command=["--ingester.wal-enabled=false", "--config.file=/mnt/config/loki-config.yaml"])
+        def hostname_instance(text):
+            """--no-syslog-hostname-instance: the lines from the begin mark to
+            the end mark go, as start-alloy.sh and start-loki.sh do."""
+            if not o["no_syslog_hostname_instance"]:
+                return text
+            return re.sub(r"(?m)^.*syslog-hostname-instance begin(.*\n)*?.*syslog-hostname-instance end.*\n", "", text)
+
         if o["log_collector"] == "alloy":
             alloy_port = o["alloy_port"] or "12345"
             syslog = o["alloy_syslog_port"] or "1514"
             name = "alloy-" + o["alloy_port"] if o["alloy_port"] else "alloy"
             template = open(os.path.join(cwd, "loki/alloy/config.template.alloy")).read()
-            text = template.replace("LOKI_IP", loki_address).replace("0.0.0.0:1514", "0.0.0.0:" + syslog)
+            text = hostname_instance(template.replace("LOKI_IP", loki_address).replace("0.0.0.0:1514", "0.0.0.0:" + syslog))
             stack.files["loki/alloy/build/config.alloy"] = (text, 0o644)
             service(name, "alloy", "docker.io/grafana/alloy:" + v["ALLOY_VERSION"],
                     ports=ports((alloy_port, alloy_port), (syslog, syslog)),
@@ -705,7 +740,7 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
             pt_port = o["promtail_port"] or "9080"
             name = "promtail-" + o["promtail_port"] if o["promtail_port"] else "promtail"
             template = open(os.path.join(cwd, "loki/promtail/promtail_config.template.yml")).read()
-            stack.files["loki/promtail/build/config.yml"] = (template.replace("LOKI_IP", loki_address), 0o644)
+            stack.files["loki/promtail/build/config.yml"] = (hostname_instance(template.replace("LOKI_IP", loki_address)), 0o644)
             service(name, "promtail", "docker.io/grafana/promtail:" + v["PROMTAIL_VERSION"],
                     ports=ports((pt_port, 9080), (o["promtail_bin_port"] or "1514", 1514)),
                     volumes=["./loki/promtail/build:/etc/promtail/conf:ro,z"],
@@ -841,8 +876,7 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
     stack.commands.append(cmd)
     if o["data_dir"] and not o["archive"]:
         stack.scylla_txt = (os.path.join(paths.abs(o["data_dir"]), "scylla.txt"),
-                            ["LAST_COMMAND_LINE=" + shlex.quote(" ".join(
-                                "***" if prev in SECRET_FLAGS else w for prev, w in zip([None] + argv, argv))),
+                            ["LAST_COMMAND_LINE=" + shlex.quote(" ".join(recorded(argv))),
                              'VERSIONS="%s"' % o["versions"],
                              # none next to NO_MANAGER, for the readers that only know MANAGER_VERSION
                              'MANAGER_VERSION="%s"' % ("none" if o["no_manager"] else o["manager_version"]),
@@ -879,9 +913,13 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
             services["thanos"]["command"].append(
                 "--endpoint.sd-config=" + json.dumps({"endpoints": [{"address": e} for e in endpoints]}))
         if not o["no_thanos_datasource"]:
-            stack.files["grafana/provisioning/datasources/thanos.yaml"] = (
+            stack.files["grafana%s/provisioning/datasources/thanos.yaml" % stack_dir] = (
                 "# config file version\napiVersion: 1\ndatasources:\n- name: thanos\n  type: prometheus\n"
                 "  url: http://%s\n  access: proxy\n  basicAuth: false\n\n" % address("thanos", 10904), 0o644)
+        else:
+            # Grafana keeps a data source whose file is gone, so the file deletes it
+            stack.files["grafana%s/provisioning/datasources/thanos.yaml" % stack_dir] = (
+                "apiVersion: 1\ndeleteDatasources:\n- name: thanos\n  orgId: 1\n", 0o644)
 
     # Datadog
     if o["datadog_key"] or o["datadog_hostname"]:

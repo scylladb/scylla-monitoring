@@ -15,13 +15,15 @@ DOCKER_PARAM=""
 BIND_ADDRESS=""
 LOKI_COMMANDS="--ingester.wal-enabled=false"
 LOKI_DIR=""
-usage="$(basename "$0") [-h] [-l] [--no-promtail start only loki, env: NO_PROMTAIL=1] [-D encapsulate docker param] [-m alert_manager address] [-k loki data dir] [--loki-rules-dir dir] [--loki-retention duration] [--cluster-label label]
+usage="$(basename "$0") [-h] [-l] [--no-promtail start only loki, env: NO_PROMTAIL=1] [-D encapsulate docker param] [-m alert_manager address] [-k loki data dir] [--loki-rules-dir dir] [--loki-retention duration] [--cluster-label label] [--no-syslog-hostname-instance]
 
   -k path/to/loki/storage  - Loki's data directory, default: inside the container.
   --loki-rules-dir dir     - The directory of the Loki alert rule files, env: LOKI_RULE_DIR, default: loki/rules/scylla.
                              Loki loads every file in it; an empty directory is no alerts. -r is the same.
   --loki-retention duration - How long Loki keeps the logs (24h, 7d, 2w; 0s is forever), env: LOKI_RETENTION, default: 24h.
-  --cluster-label label    - The cluster label on the alerts Loki sends, env: CLUSTER_LABEL."
+  --cluster-label label    - The cluster label on the alerts Loki sends, env: CLUSTER_LABEL.
+  --no-syslog-hostname-instance - Promtail's instance label is always the address the sender connects from;
+                             by default, a syslog hostname that is an IP address is the instance."
 if [ "$(id -u)" -ne 0 ]; then
 	GROUPID=$(id -g)
 	USER_PERMISSIONS="-u $UID:$GROUPID"
@@ -41,6 +43,9 @@ for arg; do
             ;;
 		--no-promtail)
 			NO_PROMTAIL=1
+			;;
+		--no-syslog-hostname-instance)
+			NO_SYSLOG_HOSTNAME_INSTANCE=1
 			;;
 		--volume)
 			LIMIT="1"
@@ -120,7 +125,7 @@ while getopts ':hlp:D:m:A:k:t:T:r:C:' option; do
 		LOKI_RULE_DIR=$OPTARG
 		;;
 	l)
-		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 			DOCKER_PARAM="$DOCKER_PARAM --net=host"
 		fi
 		;;
@@ -182,7 +187,7 @@ if [ $? -eq 0 ]; then
 	exit 1
 fi
 
-if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 	PORT_MAPPING="-p $BIND_ADDRESS$LOKI_PORT:3100"
 fi
 
@@ -284,12 +289,16 @@ if [ $? -eq 0 ]; then
 	exit 1
 fi
 
-if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 	PROMTAIL_PORT_MAPPING="-p $BIND_ADDRESS$PROMTAIL_PORT:9080 -p ${BIND_ADDRESS}$PROMTAIL_BIN_PORT:1514"
 fi
 
 mkdir -p $PROMTAIL_CONFIG_DIR
-sed "s/LOKI_IP/$LOKI_ADDRESS/" loki/promtail/promtail_config.template.yml >$PROMTAIL_CONFIG_DIR/config.yml
+HOSTNAME_INSTANCE=""
+if [ "$NO_SYSLOG_HOSTNAME_INSTANCE" = "1" ]; then
+	HOSTNAME_INSTANCE="/syslog-hostname-instance begin/,/syslog-hostname-instance end/d"
+fi
+sed -e "s/LOKI_IP/$LOKI_ADDRESS/" -e "$HOSTNAME_INSTANCE" loki/promtail/promtail_config.template.yml >$PROMTAIL_CONFIG_DIR/config.yml
 
 docker run -d $DOCKER_PARAM ${DOCKER_LIMITS["promtail"]} -i $PROMTAIL_PORT_MAPPING \
 	-v $PROMTAIL_CONFIG_DIR:/etc/promtail/conf:ro,z \
