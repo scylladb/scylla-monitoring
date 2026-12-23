@@ -409,6 +409,47 @@ def test_env_sh_grafana_port():
         assert stack.compose["services"]["agraf-3001"]["ports"] == ["3001:3000"]
 
 
+# start-all.sh --archive reads scylla.txt with read_scylla_txt instead of
+# sourcing it: the recorded versions are set, quoted or not, and anything
+# else in the file, a command included, is ignored.
+SCYLLA_TXT_FUNCTION = subprocess.run(["sed", "-n", "/^read_scylla_txt() {/,/^}/p", os.path.join(ROOT, "start-all.sh")],
+                          capture_output=True, text=True, check=True).stdout
+
+
+def read_scylla_txt(text):
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "scylla.txt")
+        with open(path, "w") as f:
+            f.write(text)
+        script = ('log() { echo "$1 $2" >&2; }\n' + SCYLLA_TXT_FUNCTION + 'read_scylla_txt "$1"\n'
+                  'echo "VERSIONS=$VERSIONS MANAGER_VERSION=$MANAGER_VERSION NO_MANAGER=$NO_MANAGER '
+                  'RUN_ALTERNATOR=$RUN_ALTERNATOR PROMETHEUS_VERSION=$PROMETHEUS_VERSION X=$X"\n'
+                  'ls "$2"\n')
+        # the variables it sets start unset, whatever the environment of the test
+        env = {k: v for k, v in os.environ.items() if k not in
+               ("VERSIONS", "MANAGER_VERSION", "NO_MANAGER", "RUN_ALTERNATOR", "PROMETHEUS_VERSION", "X")}
+        res = subprocess.run(["bash", "-c", script, "bash", path, tmp], capture_output=True, text=True, check=True,
+                             env=env)
+        return res.stdout.splitlines(), res.stderr
+
+
+def test_start_all_scylla_txt():
+    # as start-all.sh writes it
+    out, err = read_scylla_txt('LAST_COMMAND_LINE=-d\\ /data\\ -v\\ 2025.3\nVERSIONS="2025.3"\nMANAGER_VERSION="3.5"\n'
+                    'MONITORING_VERSION="4.17.0"\nPROMETHEUS_VERSION="v3.17.0"\nLAST_RUN="2026-12-23_10_00_00"\n'
+                    'RUN_ALTERNATOR=1')
+    assert out[0] == "VERSIONS=2025.3 MANAGER_VERSION=3.5 NO_MANAGER= RUN_ALTERNATOR=1 PROMETHEUS_VERSION=v3.17.0 X=", out
+    assert err == "", err
+
+
+def test_start_all_scylla_txt_not_sourced():
+    out, err = read_scylla_txt('VERSIONS="2025.3"\ntouch "$2/owned"\nX=1\nMANAGER_VERSION="$(touch $2/owned)"\n'
+                    'NO_MANAGER=1; touch owned\n')
+    assert out[0] == "VERSIONS=2025.3 MANAGER_VERSION= NO_MANAGER= RUN_ALTERNATOR= PROMETHEUS_VERSION= X=", out
+    assert out[1:] == ["scylla.txt"], out  # nothing ran
+    assert "MANAGER_VERSION is ignored" in err and "NO_MANAGER is ignored" in err, err
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

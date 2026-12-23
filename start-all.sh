@@ -781,6 +781,27 @@ if [ "$NO_MANAGER_ARG" = "1" ]; then
 elif [ "$MANAGER_ARG" = "1" ]; then
 	NO_MANAGER=""
 fi
+# read_scylla_txt <file>: sets the variables an archive's scylla.txt records,
+# KEY=value or KEY="value" lines. An archive may come from another host, so
+# the file is read, not sourced: other keys, and values that are not a
+# version, are ignored.
+read_scylla_txt() {
+	local key value
+	while IFS='=' read -r key value || [ -n "$key" ]; do
+		case "$key" in
+		VERSIONS | MANAGER_VERSION | NO_MANAGER | RUN_ALTERNATOR | PROMETHEUS_VERSION) ;;
+		*) continue ;;
+		esac
+		value=${value#\"}
+		value=${value%\"}
+		if [[ ! $value =~ ^[A-Za-z0-9._,-]*$ ]]; then
+			log WARNING "$1: $key is ignored, its value is not a version"
+			continue
+		fi
+		printf -v "$key" '%s' "$value"
+	done <"$1"
+}
+
 if [ "$ARCHIVE" == "1" ]; then
 	PROMETHEUS_COMMAND_LINE_OPTIONS_ARRAY+=(--storage.tsdb.retention.time=100y)
 	RUN_LOKI=0
@@ -792,7 +813,7 @@ if [ "$ARCHIVE" == "1" ]; then
 		exit 1
 	fi
 	if [ -f $DATA_DIR/scylla.txt ]; then
-		. $DATA_DIR/scylla.txt
+		read_scylla_txt "$DATA_DIR/scylla.txt"
 		log INFO "Taking version from $DATA_DIR/scylla.txt"
 		log INFO "Version set to $VERSIONS"
 	else
@@ -1159,8 +1180,7 @@ if [ "$DATA_DIR" != "" ] && [ "$ARCHIVE" != "1" ]; then
 	if [ -f $DATA_DIR/scylla.txt ]; then
 		mv $DATA_DIR/scylla.txt $DATA_DIR/scylla.$DATE.txt
 	fi
-	# the file is sourced by --archive, so the command line is quoted, and
-	# it is kept without the secrets
+	# the command line is quoted, and kept without the secrets
 	LAST_COMMAND_LINE=()
 	PREV_ARG=""
 	for arg in "$@"; do
