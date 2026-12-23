@@ -231,4 +231,5 @@ set this option when no node sends through a proxy. Applies to Alloy and Promtai
 
 **--loki-port port** Override the default Loki port (3100).
 
-The rules that come with the stack fire once per node and module: the text of each log line is kept in the ``msg`` label, and the rules sum over it, so the alert names the node and the log lines hold the details.
+The rules that come with the stack fire once per node and module: the alert names the node, and the log lines hold the details.
+The text of a log line is not a label, as each distinct label value makes another Loki stream; to match it, filter the line, for example ``{app="scylla", module="compaction"} |= "quarantine"``.
