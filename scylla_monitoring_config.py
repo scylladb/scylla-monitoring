@@ -620,6 +620,13 @@ def prepare(args, dirs, path, run=subprocess.run, stack=None, applying=None):
             rules_dir = os.path.normpath(os.path.join(dirs.monitoring, rules_dir))
             if rules_dir != os.path.join(dirs.live, "loki_rules") and not os.path.isdir(rules_dir):
                 raise ConfigError("--loki-rules-dir: the directory does not exist")
+        # start-traefik.sh refuses a port published outside loopback, but only
+        # after start-all.sh published it; make_compose.py checks the same
+        if cfg.get("tls", {}).get("enabled") and not (stack is not None and stack.compose):
+            if not loopback(option(argv, "-A")):
+                raise ConfigError("tls.enabled needs stack.bind_address 127.0.0.1, so traefik is the only way in")
+            if stack is not None and stack.host_network(argv):
+                raise ConfigError("tls.enabled cannot be used with host network: the stack's ports would bypass traefik")
         # The derived files hold secrets (the Alertmanager config, the TLS
         # key). The containers read them through their bind mounts, so
         # closing the build directory keeps out other host users only.

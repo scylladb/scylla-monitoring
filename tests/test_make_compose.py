@@ -239,6 +239,14 @@ def test_env_sh_is_read():
         assert "mem_limit" not in stack.compose["services"]["aprom"]
 
 
+def test_long_network_form():
+    # --network name=host is host networking, and -l adds nothing to it
+    for docker in ("--network name=host", "--network name=host,alias=x"):
+        stack = build(["-v", "2025.3", "-D", docker, "-l"] + TARGETS)
+        assert all(s.get("network_mode") == "host" for s in stack.compose["services"].values()), docker
+    assert mc.compose_settings("--network name=mynet,alias=x", "-D")["network"] == "mynet"
+
+
 def test_bind_address_with_host_network():
     # host networking has no port mapping to bind, so -A is reported, not applied
     stack = build(["-v", "2025.3", "-l", "-A", "127.0.0.1"] + TARGETS)

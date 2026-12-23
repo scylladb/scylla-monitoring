@@ -65,7 +65,8 @@ start-all.sh would run with the same options (see ./start-all.sh -h).
   --traefik   add traefik, from PRIVATE_IP and CERT_DIR in the environment
   --compose   also run docker compose up -d --remove-orphans"""
 
-HOST_NET = re.compile(r"(^|\s)--(net|network)(=|\s)host($|\s)")
+# --net=host, --network host, and docker's long form --network name=host
+HOST_NET = re.compile(r"(^|\s)--(net|network)(=|\s+)(name=)?host($|[\s,])")
 
 # docker run flags and the compose keys they become. Lists are appended to,
 # the others replace an earlier value.
@@ -153,6 +154,9 @@ def compose_settings(text, what):
         if name in DOCKER_IGNORED:
             continue
         if name == "--network":
+            # docker's long form, name=<network>[,alias=...], names the network too
+            if value.startswith("name=") or ",name=" in value:
+                value = dict(p.partition("=")[::2] for p in value.split(","))["name"]
             out["network"] = value
         elif name in COMPOSE_SCALARS:
             out[COMPOSE_SCALARS[name]] = value

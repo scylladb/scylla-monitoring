@@ -106,7 +106,7 @@ while getopts ':hlD:A:' option; do
 		exit
 		;;
 	l)
-		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 			DOCKER_PARAM="$DOCKER_PARAM --net=host"
 		fi
 		;;
@@ -167,7 +167,7 @@ fi
 
 # Alloy listens on the same ports inside the container as outside, so the ports
 # hold with host networking too, where there is no port mapping.
-if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 	PORT_MAPPING="-p $BIND_ADDRESS$ALLOY_PORT:$ALLOY_PORT -p $BIND_ADDRESS$ALLOY_SYSLOG_PORT:$ALLOY_SYSLOG_PORT"
 fi
 

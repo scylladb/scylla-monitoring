@@ -115,7 +115,7 @@ STACK=""
 while getopts ':hlp:S:N:D:A:Rs:' option; do
 	case "$option" in
 	l)
-		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 			DOCKER_PARAM="$DOCKER_PARAM --net=host"
 		fi
 		;;
@@ -174,7 +174,7 @@ if [ ${#SIDECAR[@]} -gt 0 ]; then
 fi
 
 PORT_FLAGS=()
-if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
+if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]]+)(name=)?host($|[[:space:]]|,) ]]; then
 	PORT_FLAGS=(-p ${BIND_ADDRESS}10903:10903 -p ${BIND_ADDRESS}10904:10904)
 fi
 

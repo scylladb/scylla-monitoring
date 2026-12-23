@@ -788,6 +788,36 @@ def test_compose_checked_before_apply():
         assert cmd[:-2] == command and cmd[-2] == "--output-dir" and env["PRIVATE_IP"] == cfg["tls"]["listen_ip"]
 
 
+def test_tls_needs_loopback():
+    """Without compose, TLS with services published outside loopback, or on
+    the host network, is rejected before anything stops or starts."""
+    with tempfile.TemporaryDirectory() as tmp:
+        host = FakeHost()
+        args, stack = make_stack(tmp, host)
+        for bind, flags, error in ((None, [], "tls.enabled needs stack.bind_address"),
+                                   ("0.0.0.0", [], "tls.enabled needs stack.bind_address"),
+                                   ("127.0.0.1", ["-l"], "tls.enabled cannot be used with host network"),
+                                   ("127.0.0.1", ["-D", "--net=host"], "tls.enabled cannot be used with host network"),
+                                   ("127.0.0.1", ["--network name=host"], "tls.enabled cannot be used with host network"),
+                                   ("127.0.0.1", ["--network  host"], "tls.enabled cannot be used with host network")):
+            cfg = example()
+            cfg["stack"].pop("bind_address", None)
+            if bind:
+                cfg["stack"]["bind_address"] = bind
+            # a flag of start-all.sh, or else docker's, from stack.docker_args
+            if not flags or flags[0] in ("-l", "-D"):
+                cfg["stack"]["extra_flags"] = flags
+            else:
+                cfg["stack"]["docker_args"] = flags
+            assert apply(args, stack, host, cfg) == 1, (bind, flags)
+            status = json.load(open(os.path.join(tmp, "config-state/status.json")))
+            assert status["state"] == "rejected" and status["error"].startswith(error), (bind, flags, status)
+            assert host.commands == [], (bind, flags, host.commands)
+        # without TLS the same file applies
+        cfg["tls"]["enabled"] = False
+        assert apply(args, stack, host, cfg) == 0
+
+
 def test_apply_compose():
     import make_compose
     with tempfile.TemporaryDirectory() as tmp:

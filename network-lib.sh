@@ -2,10 +2,12 @@
 # monitoring stack address each other. Sourced, not executed.
 
 # Prints the network named by --net/--network in $DOCKER_PARAM, empty when there
-# is none. Both the --net=name and the "--net name" spellings are recognised.
+# is none. Both the --net=name and the "--net name" spellings are recognised, and
+# docker's long form, name=<network>[,alias=...], gives the name.
 # Reads $DOCKER_PARAM, so call it once the -D parameters are parsed.
 network_param() {
-	echo "$DOCKER_PARAM" | awk '{for (i = 1; i <= NF; i++) { if ($i ~ /^--(net|network)=/) { sub(/^--(net|network)=/, "", $i); n = $i } else if ($i ~ /^--(net|network)$/ && i < NF) { n = $(i + 1) } }} END {print n}'
+	echo "$DOCKER_PARAM" | awk '{for (i = 1; i <= NF; i++) { if ($i ~ /^--(net|network)=/) { sub(/^--(net|network)=/, "", $i); n = $i } else if ($i ~ /^--(net|network)$/ && i < NF) { n = $(i + 1) } }}
+		END {k = split(n, f, ","); for (j = 1; j <= k; j++) if (f[j] ~ /^name=/) { sub(/^name=/, "", f[j]); n = f[j] }; print n}'
 }
 
 # Prints the Docker network the containers are attached to, and returns non-zero

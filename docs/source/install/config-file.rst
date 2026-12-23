@@ -258,7 +258,8 @@ so a drop-in can set its arguments:
        Environment=NODE_EXPORTER_ARGS=--web.listen-address=127.0.0.1:9100
 
 With ``tls.enabled``, traefik serves the stack on ``tls.listen_ip`` with mutual TLS.
-Set ``stack.bind_address`` to ``127.0.0.1`` as well, so traefik is the only way in.
+Set ``stack.bind_address`` to ``127.0.0.1`` as well, so traefik is the only way in: a file with TLS and another
+``stack.bind_address``, or with host network (``-l``, or ``--net=host`` in ``stack.docker_args``), is rejected.
 Image rendering (sharing a panel or exporting a dashboard as an image) works in this setup, with ``start-all.sh`` and with
 Docker Compose: Grafana and its renderer reach each other by container name on the stack's network, not through traefik
 or the published ports. With ``grafana.root_url`` set to a path, or a URL with one, the renderer's callback URL carries
