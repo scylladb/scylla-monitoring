@@ -18,6 +18,8 @@ Because the monitoring applications run inside containers by default, their lo
 You cannot use port mapping when using the ``-l`` flag
 
 **-A bind-to-ip-address** Bind the listening-address to an explicit IP address.
+It sets the address of the published ports, so with host network (``-l``), where no port is published, it is ignored
+and the services listen on every interface of the host; ``start-all.sh`` warns about it.
 
 **-D encapsulate docker param** Allows passing additional parameters to all the docker containers. For example, to start the monitoring containers with a specific network driver use -D "--net=network_name".
 

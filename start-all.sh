@@ -885,6 +885,9 @@ if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:sp
 		log ERROR "Port mapping is not supported with host network, remove the -l flag from the command line"
 		exit 1
 	fi
+	if [ -n "$BIND_ADDRESS" ]; then
+		log WARNING "-A is ignored with host network (-l): the services listen on every interface of the host"
+	fi
 	HOST_NETWORK=host
 	GRAFANA_ADDRESS="-G localhost:3000"
 elif [[ ! $DOCKER_PARAM = *"--net"* ]]; then

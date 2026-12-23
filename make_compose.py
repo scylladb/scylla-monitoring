@@ -608,6 +608,8 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
     host = network == "host"
     if host and ((o["am_port"] and o["am_port"] != "9093") or o["grafana_port"] or o["prom_port"]):
         raise ConfigError("Port mapping is not supported with host network, remove the -l flag from the command line")
+    if host and o["bind"]:
+        stack.warnings.append("-A is ignored with host network (-l): the services listen on every interface of the host")
     if network and not host and (network in ("bridge", "none", "default") or network.startswith("container:")):
         raise ConfigError("-D --network %s: compose mode needs a network that resolves names, or host" % network)
     if o["servers"] and (o["target_directory"] or consul):

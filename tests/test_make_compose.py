@@ -239,6 +239,13 @@ def test_env_sh_is_read():
         assert "mem_limit" not in stack.compose["services"]["aprom"]
 
 
+def test_bind_address_with_host_network():
+    # host networking has no port mapping to bind, so -A is reported, not applied
+    stack = build(["-v", "2025.3", "-l", "-A", "127.0.0.1"] + TARGETS)
+    assert any(w.startswith("-A is ignored with host network") for w in stack.warnings)
+    assert not any(w.startswith("-A is ignored") for w in build(["-v", "2025.3", "-A", "127.0.0.1"] + TARGETS).warnings)
+
+
 def test_generated_files():
     stack = build(["-v", "2025.3", "-m", "9094", "--loki-port", "3101", "--alloy-syslog-port", "1515"] + TARGETS)
     assert "alertmanager_url: http://aalert-9094:9093\n" in stack.files["loki/conf/loki-config.yaml"][0]
