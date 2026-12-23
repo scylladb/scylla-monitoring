@@ -57,6 +57,25 @@ done
 
 # start-all.sh options whose value scylla.txt leaves out
 SECRET_FLAGS = {"-a", "--grafana-render-token", "--datadog-api-keys"}
+# and, as start-all.sh does, a -c setting whose name says it is a secret, and
+# the values of the environment variables in -D
+SECRET_NAME = re.compile(r"PASSWORD|SECRET|TOKEN|KEY", re.IGNORECASE)
+DOCKER_ENV = re.compile(r"((?:^|\s)(?:-e|--env)(?:\s+|=)[^=\s]+=)\S*")
+
+
+def recorded(argv):
+    """argv as scylla.txt records it, without the secrets."""
+    words = []
+    for prev, w in zip([None] + argv, argv):
+        name = w.partition("=")[0]
+        if prev in SECRET_FLAGS:
+            w = "***"
+        elif prev == "-c" and SECRET_NAME.search(name):
+            w = name + "=***"
+        elif prev == "-D":
+            w = DOCKER_ENV.sub(r"\1***", w)
+        words.append(w)
+    return words
 
 USAGE = """usage: make_compose.py [start-all.sh options] [--traefik] [--compose]
 
@@ -857,8 +876,7 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
     stack.commands.append(cmd)
     if o["data_dir"] and not o["archive"]:
         stack.scylla_txt = (os.path.join(paths.abs(o["data_dir"]), "scylla.txt"),
-                            ["LAST_COMMAND_LINE=" + shlex.quote(" ".join(
-                                "***" if prev in SECRET_FLAGS else w for prev, w in zip([None] + argv, argv))),
+                            ["LAST_COMMAND_LINE=" + shlex.quote(" ".join(recorded(argv))),
                              'VERSIONS="%s"' % o["versions"],
                              # none next to NO_MANAGER, for the readers that only know MANAGER_VERSION
                              'MANAGER_VERSION="%s"' % ("none" if o["no_manager"] else o["manager_version"]),

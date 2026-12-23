@@ -781,6 +781,29 @@ if [ "$NO_MANAGER_ARG" = "1" ]; then
 elif [ "$MANAGER_ARG" = "1" ]; then
 	NO_MANAGER=""
 fi
+# recorded_command_line <args>: sets LAST_COMMAND_LINE to the args without
+# the secrets, as scylla.txt records them; make_compose.py's recorded() is the same.
+recorded_command_line() {
+	local arg prev="" setting
+	LAST_COMMAND_LINE=()
+	for arg in "$@"; do
+		case "$prev" in
+		-a | --grafana-render-token | --datadog-api-keys) arg="***" ;;
+		# a Grafana setting whose name says it is a secret
+		-c)
+			setting=${arg%%=*}
+			if [[ ${setting^^} =~ PASSWORD|SECRET|TOKEN|KEY ]]; then
+				arg="$setting=***"
+			fi
+			;;
+		# the values of the environment variables docker sets
+		-D) arg=$(sed -E 's/((^|[[:space:]])(-e|--env)([[:space:]]+|=)[^=[:space:]]+=)[^[:space:]]*/\1***/g' <<<"$arg") ;;
+		esac
+		LAST_COMMAND_LINE+=("$arg")
+		prev=$arg
+	done
+}
+
 # read_scylla_txt <file>: sets the variables an archive's scylla.txt records,
 # KEY=value or KEY="value" lines. An archive may come from another host, so
 # the file is read, not sourced: other keys, and values that are not a
@@ -1181,13 +1204,7 @@ if [ "$DATA_DIR" != "" ] && [ "$ARCHIVE" != "1" ]; then
 		mv $DATA_DIR/scylla.txt $DATA_DIR/scylla.$DATE.txt
 	fi
 	# the command line is quoted, and kept without the secrets
-	LAST_COMMAND_LINE=()
-	PREV_ARG=""
-	for arg in "$@"; do
-		case "$PREV_ARG" in -a | --grafana-render-token | --datadog-api-keys) arg="***" ;; esac
-		LAST_COMMAND_LINE+=("$arg")
-		PREV_ARG=$arg
-	done
+	recorded_command_line "$@"
 	printf 'LAST_COMMAND_LINE=%q\n' "${LAST_COMMAND_LINE[*]}" >$DATA_DIR/scylla.txt
 	echo VERSIONS='"'"$VERSIONS"'"' >>$DATA_DIR/scylla.txt
 	# Without Scylla Manager, the version none is still written next to
