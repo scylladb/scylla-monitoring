@@ -7,7 +7,7 @@ if [ -f env.sh ]; then
 fi
 
 function usage {
-	__usage="Usage: $(basename $0) [-h] [-S ip:port] [-A bind-address] [-R]
+	__usage="Usage: $(basename $0) [-h] [-S ip:port] [-A bind-address] [-R] [-s stack]
 
 Options:
   -h print this help and exit
@@ -15,6 +15,7 @@ Options:
   -A bind-to-ip-address       - Bind to a specific interface.
   -R                          - Do not use cluster as a replica label, for a query in front of
                                 the local sidecar, where cluster identifies the monitor.
+  -s stack                    - The data source file goes to that stack's Grafana, grafana/stack/<stack>.
 
 The script starts Thanos query, it connect to external Thanos side carts and act as a grafana data source
 "
@@ -42,8 +43,8 @@ datasources:
   access: proxy
   basicAuth: false
 "
-	mkdir -p grafana/provisioning/datasources
-	echo "$__datasource" >grafana/provisioning/datasources/thanos.yaml
+	mkdir -p grafana$STACK/provisioning/datasources
+	echo "$__datasource" >grafana$STACK/provisioning/datasources/thanos.yaml
 }
 LIMITS=""
 VOLUMES=""
@@ -110,7 +111,8 @@ else
 	DOCKER_PARAM=""
 fi
 
-while getopts ':hlp:S:N:D:A:R' option; do
+STACK=""
+while getopts ':hlp:S:N:D:A:Rs:' option; do
 	case "$option" in
 	l)
 		if [[ ! $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
@@ -142,6 +144,9 @@ while getopts ':hlp:S:N:D:A:R' option; do
 		;;
 	R)
 		REPLICA_LABEL=()
+		;;
+	s)
+		STACK="/stack/$OPTARG"
 		;;
 	:)
 		printf "missing argument for -%s\n" "$OPTARG" >&2
@@ -187,4 +192,8 @@ docker run -d $DOCKER_PARAM ${DOCKER_LIMITS["thanos"]} "${PORT_FLAGS[@]}" -i --n
 
 if [ -z "$NO_THANOS_DATASOURCE" ]; then
     update_data_source
+else
+	# Grafana keeps a data source whose file is gone, so the file deletes it
+	mkdir -p grafana$STACK/provisioning/datasources
+	printf 'apiVersion: 1\ndeleteDatasources:\n- name: thanos\n  orgId: 1\n' >grafana$STACK/provisioning/datasources/thanos.yaml
 fi

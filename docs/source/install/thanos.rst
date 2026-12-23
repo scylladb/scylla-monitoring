@@ -99,11 +99,10 @@ Thanos query started by start-all.sh
 
 * ``--thanos-sc`` runs the sidecar next to Prometheus. It needs an external Prometheus data directory (``-d``).
 * ``--thanos`` runs a Thanos query, with the local sidecar as its endpoint when ``--thanos-sc`` is set, and adds a Grafana data
-  source named ``thanos`` that reads from it. ``--no-thanos-datasource`` stops writing that data source file,
-  ``grafana/provisioning/datasources/thanos.yaml``, but does not remove one an earlier start wrote. To drop the data source,
-  replace that file's content with the following and restart the stack with ``--no-thanos-datasource``, so the file is not
-  written again. Deleting the file is not enough with a persistent Grafana (``-G``), which keeps provisioned data sources in its
-  database:
+  source named ``thanos`` that reads from it. With ``--no-thanos-datasource``, that data source file,
+  ``grafana/provisioning/datasources/thanos.yaml``, holds the following instead, so Grafana deletes a ``thanos`` data source an
+  earlier start added. Deleting the file is not enough with a persistent Grafana (``-G``), which keeps provisioned data
+  sources in its database:
 
   .. code-block:: yaml
 

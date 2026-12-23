@@ -1289,14 +1289,14 @@ if [ $RUN_THANOS -eq 1 ]; then
 			SC_ADDRESS_FLAG="-S sidecar1:10911"
 		fi
 	fi
-	run_script ./start-thanos.sh $NO_THANOS_DATASOURCE -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG $SC_ADDRESS_FLAG
+	run_script ./start-thanos.sh $NO_THANOS_DATASOURCE $STACK_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG $SC_ADDRESS_FLAG
 elif [ "$RUN_LOCAL_THANOS" = "1" ]; then
     if [[ $DOCKER_PARAM =~ (^|[[:space:]])--(net|network)(=|[[:space:]])host($|[[:space:]]) ]]; then
         SC_ADDRESS="localhost:10911"
     else
         SC_ADDRESS="sidecar1:10911"
     fi
-    run_script ./start-thanos.sh $NO_THANOS_DATASOURCE -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG -S $SC_ADDRESS -R
+    run_script ./start-thanos.sh $NO_THANOS_DATASOURCE $STACK_CMD -D "$DOCKER_PARAM" $LIMITS $VOLUMES $PARAMS $BIND_ADDRESS_CONFIG -S $SC_ADDRESS -R
 fi
 
 for val in "${GRAFANA_DASHBOARD_ARRAY[@]}"; do

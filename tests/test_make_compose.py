@@ -288,6 +288,13 @@ def test_generated_files():
     assert "hostname: host1\n" in stack.files[os.path.join(conf, "datadog.yaml")][0]
     assert "aprom:9090" in stack.files[os.path.join(conf, "conf.d/prometheus.d/conf.yaml")][0]
     assert "url: http://thanos:10904\n" in build(CASES["thanos"]).files["grafana/provisioning/datasources/thanos.yaml"][0]
+    # --no-thanos-datasource: the file deletes a data source an earlier start added
+    deleting = build(CASES["thanos"] + ["--no-thanos-datasource"]).files["grafana/provisioning/datasources/thanos.yaml"][0]
+    assert deleting == smc.DELETE_THANOS_DATASOURCE
+    # a named stack's Grafana reads its own provisioning directory
+    files = build(CASES["thanos"] + ["--stack", "2", "--no-thanos-datasource"]).files
+    assert "grafana/provisioning/datasources/thanos.yaml" not in files
+    assert files["grafana/stack/2/provisioning/datasources/thanos.yaml"][0] == smc.DELETE_THANOS_DATASOURCE
     servers = build(["-v", "2025.3", "--servers", "10.0.0.1,10.0.0.2", "-N",
                      os.path.join(DATA, "targets", "scylla_manager_servers.yml")]).files["prometheus/build/scylla_servers.yml"][0]
     assert servers.endswith("- targets:\n  - 10.0.0.1\n  - 10.0.0.2\n")

@@ -891,9 +891,13 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
             services["thanos"]["command"].append(
                 "--endpoint.sd-config=" + json.dumps({"endpoints": [{"address": e} for e in endpoints]}))
         if not o["no_thanos_datasource"]:
-            stack.files["grafana/provisioning/datasources/thanos.yaml"] = (
+            stack.files["grafana%s/provisioning/datasources/thanos.yaml" % stack_dir] = (
                 "# config file version\napiVersion: 1\ndatasources:\n- name: thanos\n  type: prometheus\n"
                 "  url: http://%s\n  access: proxy\n  basicAuth: false\n\n" % address("thanos", 10904), 0o644)
+        else:
+            # Grafana keeps a data source whose file is gone, so the file deletes it
+            stack.files["grafana%s/provisioning/datasources/thanos.yaml" % stack_dir] = (
+                "apiVersion: 1\ndeleteDatasources:\n- name: thanos\n  orgId: 1\n", 0o644)
 
     # Datadog
     if o["datadog_key"] or o["datadog_hostname"]:
