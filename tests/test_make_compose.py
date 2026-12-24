@@ -308,6 +308,23 @@ def test_env_sh_grafana_port():
         assert stack.compose["services"]["agraf-3001"]["ports"] == ["3001:3000"]
 
 
+def test_recorded_command_line():
+    # scylla.txt keeps the command line without the secrets, the same from
+    # start-all.sh and make_compose.py
+    argv = ["-a", "pw", "-c", "GF_SECURITY_ADMIN_PASSWORD=pw", "-c", "gf_auth_client_secret=pw",
+            "-c", "GF_USERS_DEFAULT_THEME=dark", "-D", "--env A=1 -e B=x=y --env=C=3 --env-file f --cpus=2",
+            "--grafana-render-token", "t", "-v", "2025.3"]
+    expected = ["-a", "***", "-c", "GF_SECURITY_ADMIN_PASSWORD=***", "-c", "gf_auth_client_secret=***",
+                "-c", "GF_USERS_DEFAULT_THEME=dark", "-D", "--env A=*** -e B=*** --env=C=*** --env-file f --cpus=2",
+                "--grafana-render-token", "***", "-v", "2025.3"]
+    assert mc.recorded(argv) == expected, mc.recorded(argv)
+    function = subprocess.run(["sed", "-n", "/^recorded_command_line() {/,/^}/p", os.path.join(ROOT, "start-all.sh")],
+                              capture_output=True, text=True, check=True).stdout
+    out = subprocess.run(["bash", "-c", function + 'recorded_command_line "$@"; printf "%s\\n" "${LAST_COMMAND_LINE[@]}"',
+                          "bash"] + argv, capture_output=True, text=True, check=True).stdout
+    assert out.splitlines() == expected, out
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):

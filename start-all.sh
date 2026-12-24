@@ -723,6 +723,29 @@ esac
 if [ "$MANAGER_VERSION" = "none" ]; then
 	NO_MANAGER_ARG=1
 fi
+# recorded_command_line <args>: sets LAST_COMMAND_LINE to the args without
+# the secrets, as scylla.txt records them; make_compose.py's recorded() is the same.
+recorded_command_line() {
+	local arg prev="" setting
+	LAST_COMMAND_LINE=()
+	for arg in "$@"; do
+		case "$prev" in
+		-a | --grafana-render-token | --datadog-api-keys) arg="***" ;;
+		# a Grafana setting whose name says it is a secret
+		-c)
+			setting=${arg%%=*}
+			if [[ ${setting^^} =~ PASSWORD|SECRET|TOKEN|KEY ]]; then
+				arg="$setting=***"
+			fi
+			;;
+		# the values of the environment variables docker sets
+		-D) arg=$(sed -E 's/((^|[[:space:]])(-e|--env)([[:space:]]+|=)[^=[:space:]]+=)[^[:space:]]*/\1***/g' <<<"$arg") ;;
+		esac
+		LAST_COMMAND_LINE+=("$arg")
+		prev=$arg
+	done
+}
+
 if [ "$ARCHIVE" == "1" ]; then
 	PROMETHEUS_COMMAND_LINE_OPTIONS_ARRAY+=(--storage.tsdb.retention.time=100y)
 	RUN_LOKI=0
@@ -1078,13 +1101,7 @@ if [ "$DATA_DIR" != "" ] && [ "$ARCHIVE" != "1" ]; then
 	fi
 	# the file is sourced by --archive, so the command line is quoted, and
 	# it is kept without the secrets
-	LAST_COMMAND_LINE=()
-	PREV_ARG=""
-	for arg in "$@"; do
-		case "$PREV_ARG" in -a | --grafana-render-token | --datadog-api-keys) arg="***" ;; esac
-		LAST_COMMAND_LINE+=("$arg")
-		PREV_ARG=$arg
-	done
+	recorded_command_line "$@"
 	printf 'LAST_COMMAND_LINE=%q\n' "${LAST_COMMAND_LINE[*]}" >$DATA_DIR/scylla.txt
 	echo VERSIONS='"'"$VERSIONS"'"' >>$DATA_DIR/scylla.txt
 	echo MANAGER_VERSION='"'"$MANAGER_VERSION"'"' >>$DATA_DIR/scylla.txt
