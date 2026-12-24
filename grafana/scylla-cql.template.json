@@ -143,42 +143,20 @@
                                 "class": "single_value_table",
                                 "span": 12,
                                 "spec/title": "Large Rows",
-                                "spec/vizConfig/spec/fieldConfig": {
-                                    "defaults": {
-                                        "custom": {
-                                            "align": null,
-                                            "filterable": false
+                                "spec/vizConfig/spec/fieldConfig/overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "row_size"
                                         },
-                                        "thresholds": {
-                                            "mode": "absolute",
-                                            "steps": [
-                                                {
-                                                    "value": null,
-                                                    "color": "green"
-                                                },
-                                                {
-                                                    "value": 80,
-                                                    "color": "red"
-                                                }
-                                            ]
-                                        },
-                                        "mappings": []
-                                    },
-                                    "overrides": [
-                                        {
-                                            "matcher": {
-                                                "id": "byName",
-                                                "options": "row_size"
-                                            },
-                                            "properties": [
-                                                {
-                                                    "id": "unit",
-                                                    "value": "bytes"
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                },
+                                        "properties": [
+                                            {
+                                                "id": "unit",
+                                                "value": "bytes"
+                                            }
+                                        ]
+                                    }
+                                ],
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "scylla_datasource_query",
@@ -202,42 +180,20 @@
                                 "class": "single_value_table",
                                 "span": 12,
                                 "spec/title": "Large Cells",
-                                "spec/vizConfig/spec/fieldConfig": {
-                                    "defaults": {
-                                        "custom": {
-                                            "align": null,
-                                            "filterable": false
+                                "spec/vizConfig/spec/fieldConfig/overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "cell_size"
                                         },
-                                        "thresholds": {
-                                            "mode": "absolute",
-                                            "steps": [
-                                                {
-                                                    "value": null,
-                                                    "color": "green"
-                                                },
-                                                {
-                                                    "value": 80,
-                                                    "color": "red"
-                                                }
-                                            ]
-                                        },
-                                        "mappings": []
-                                    },
-                                    "overrides": [
-                                        {
-                                            "matcher": {
-                                                "id": "byName",
-                                                "options": "cell_size"
-                                            },
-                                            "properties": [
-                                                {
-                                                    "id": "unit",
-                                                    "value": "bytes"
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                },
+                                        "properties": [
+                                            {
+                                                "id": "unit",
+                                                "value": "bytes"
+                                            }
+                                        ]
+                                    }
+                                ],
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "scylla_datasource_query",
@@ -259,44 +215,22 @@
                         "panels": [
                             {
                                 "class": "single_value_table",
-                                "span": 12,
+                                "span": 9,
                                 "spec/title": "Large Partitions",
-                                "spec/vizConfig/spec/fieldConfig": {
-                                    "defaults": {
-                                        "custom": {
-                                            "align": null,
-                                            "filterable": false
+                                "spec/vizConfig/spec/fieldConfig/overrides": [
+                                    {
+                                        "matcher": {
+                                            "id": "byName",
+                                            "options": "partition_size"
                                         },
-                                        "thresholds": {
-                                            "mode": "absolute",
-                                            "steps": [
-                                                {
-                                                    "value": null,
-                                                    "color": "green"
-                                                },
-                                                {
-                                                    "value": 80,
-                                                    "color": "red"
-                                                }
-                                            ]
-                                        },
-                                        "mappings": []
-                                    },
-                                    "overrides": [
-                                        {
-                                            "matcher": {
-                                                "id": "byName",
-                                                "options": "partition_size"
-                                            },
-                                            "properties": [
-                                                {
-                                                    "id": "unit",
-                                                    "value": "bytes"
-                                                }
-                                            ]
-                                        }
-                                    ]
-                                },
+                                        "properties": [
+                                            {
+                                                "id": "unit",
+                                                "value": "bytes"
+                                            }
+                                        ]
+                                    }
+                                ],
                                 "spec/data/spec/queries": [
                                     {
                                         "class": "scylla_datasource_query",
@@ -307,6 +241,13 @@
                                         }
                                     }
                                 ]
+                            },
+                            {
+                                "class": "ops_panel",
+                                "span": 3,
+                                "spec/title": "Large Partitions Written",
+                                "spec/description": "Rate of partitions larger than compaction_large_partition_warning_threshold_mb written to SSTables, by flush or compaction. A rising rate shows large partitions growing or being rewritten.\n\nscylla_database_large_partition_exceeding_threshold",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], sum(rate(scylla_database_large_partition_exceeding_threshold{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
                             }
                         ],
                         "title": "Large Partitions",
