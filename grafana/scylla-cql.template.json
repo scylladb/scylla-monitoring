@@ -259,7 +259,7 @@
                         "panels": [
                             {
                                 "class": "single_value_table",
-                                "span": 12,
+                                "span": 9,
                                 "spec/title": "Large Partitions",
                                 "spec/vizConfig/spec/fieldConfig": {
                                     "defaults": {
@@ -307,6 +307,13 @@
                                         }
                                     }
                                 ]
+                            },
+                            {
+                                "class": "ops_panel",
+                                "span": 3,
+                                "spec/title": "Large Partitions Written",
+                                "spec/description": "Rate of partitions larger than compaction_large_partition_warning_threshold_mb written to SSTables, by flush or compaction. A rising rate shows large partitions growing or being rewritten.\n\nscylla_database_large_partition_exceeding_threshold",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], sum(rate(scylla_database_large_partition_exceeding_threshold{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}[$__rate_interval])) by ([[by]]))"
                             }
                         ],
                         "title": "Large Partitions",
