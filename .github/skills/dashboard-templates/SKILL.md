@@ -269,6 +269,12 @@ Run all of these before sending a pull request.
    is hidden conditionally, check it both against a cluster that has the
    metric and one that does not.
 
+5. Review the commits with CodeRabbit:
+
+   ```bash
+   coderabbit review --agent --committed --base-commit master
+   ```
+
 ## Reviewing a dashboard pull request
 
 1. Fetch the head without checking it out, and work on copies:
