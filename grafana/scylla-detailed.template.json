@@ -1106,6 +1106,46 @@
                     },
                     {
                         "class": "row",
+                        "title": "Memtables",
+                        "layout": {
+                            "class": "auto_grid_layout",
+                            "spec/maxColumnCount": 5
+                        },
+                        "panels": [
+                            {
+                                "class": "bytes_panel",
+                                "spec/title": "Memtable dirty memory $func by [[by]]",
+                                "spec/description": "Memory held by memtables: used memory plus released memory that was not yet returned to the free pool.\n\nscylla_memory_regular_dirty_bytes",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_memory_regular_dirty_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                            },
+                            {
+                                "class": "bytes_panel",
+                                "spec/title": "Memtable unspooled dirty memory $func by [[by]]",
+                                "spec/description": "Memory used by memtables. A growing gap from the dirty memory means that freeing memory lags behind; a steady rise means that flushing does not keep up.\n\nscylla_memory_regular_unspooled_dirty_bytes",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_memory_regular_unspooled_dirty_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                            },
+                            {
+                                "class": "ops_panel",
+                                "spec/title": "Memtable flushes $func by [[by]]",
+                                "spec/description": "Number of memtables switched out by a flush, per second.\n\nThe metric is reported per node and table, not per shard: the shard filter does not apply.\n\nscylla_column_family_memtable_switch",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(rate(scylla_column_family_memtable_switch{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\"}[$__rate_interval])) by ([[by]]))"
+                            },
+                            {
+                                "class": "bytes_panel",
+                                "spec/title": "Memtable bytes being flushed $func by [[by]]",
+                                "spec/description": "Bytes in memtables that are being flushed to sstables. A high value may indicate that the storage is a bottleneck.\n\nscylla_memtables_pending_flushes_bytes",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_memtables_pending_flushes_bytes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                            },
+                            {
+                                "class": "graph_panel",
+                                "spec/title": "Failed memtable flushes $func by [[by]]",
+                                "spec/description": "Number of failed memtable flushes. It should be 0; a value that stays above 0 may indicate a permanent failure to flush a memtable.\n\nscylla_memtables_failed_flushes",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], $func(scylla_memtables_failed_flushes{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\"}) by ([[by]]))"
+                            }
+                        ]
+                    },
+                    {
+                        "class": "row",
                         "panels": [
                             {
                                 "class": "graph_panel",
