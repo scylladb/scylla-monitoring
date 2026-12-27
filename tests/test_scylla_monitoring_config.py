@@ -1439,7 +1439,8 @@ def test_env_set():
 
 GRAFANA_PLUGIN_SETTINGS = ("GF_PLUGINS_PREINSTALL_DISABLED", "GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS",
                            "GF_PLUGINS_DISABLE_PLUGINS", "GF_USERS_DEFAULT_THEME", "GF_FEATURE_TOGGLES_ENABLE",
-                           "GF_DATABASE_PASSWORD", "GF_SECURITY_ALLOW_EMBEDDING")
+                           "GF_DATABASE_PASSWORD", "GF_SECURITY_ALLOW_EMBEDDING", "GF_SECURITY_DISABLE_GRAVATAR",
+                           "GF_AUTH_ANONYMOUS_HIDE_VERSION", "GF_SNAPSHOTS_EXTERNAL_ENABLED")
 DISABLED_PLUGINS = ("cloudwatch,elasticsearch,mssql,grafana-postgresql-datasource,influxdb,mysql,"
                     "grafana-pyroscope-datasource,stackdriver,zipkin,opentsdb,jaeger,tempo")
 
@@ -1503,7 +1504,8 @@ def test_grafana_plugins():
     image = open("packer/files/env.sh").read()
     defaults = {"GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS": "scylladb-scylla-datasource",
                 "GF_USERS_DEFAULT_THEME": "light", "GF_FEATURE_TOGGLES_ENABLE": "dashboardSectionVariables",
-                "GF_SECURITY_ALLOW_EMBEDDING": "false"}
+                "GF_SECURITY_ALLOW_EMBEDDING": "false", "GF_SECURITY_DISABLE_GRAVATAR": "true",
+                "GF_AUTH_ANONYMOUS_HIDE_VERSION": "true", "GF_SNAPSHOTS_EXTERNAL_ENABLED": "false"}
     image_settings = dict(defaults, GF_PLUGINS_PREINSTALL_DISABLED="true", GF_PLUGINS_DISABLE_PLUGINS=DISABLED_PLUGINS)
     mine = 'GF_USERS_DEFAULT_THEME=dark\nGF_FEATURE_TOGGLES_ENABLE=mine\nGF_DATABASE_PASSWORD="s3cret"\n'
     cases = (
@@ -1512,6 +1514,7 @@ def test_grafana_plugins():
         # env.sh replaces a default the scripts set themselves
         ("GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS=other-plugin\n", [], {},
          dict(defaults, GF_PLUGINS_ALLOW_LOADING_UNSIGNED_PLUGINS="other-plugin")),
+        ("GF_SNAPSHOTS_EXTERNAL_ENABLED=true\n", [], {}, dict(defaults, GF_SNAPSHOTS_EXTERNAL_ENABLED="true")),
         (image, ["-c", "GF_PLUGINS_PREINSTALL_DISABLED=false"], {},
          dict(image_settings, GF_PLUGINS_PREINSTALL_DISABLED="false")),
         (image, ["-D", "-e GF_PLUGINS_PREINSTALL_DISABLED=false"], {},
