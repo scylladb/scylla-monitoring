@@ -118,6 +118,25 @@ Because Prometheus is so memory demanding, it is a good idea to add swap, so que
 * **# Tables With Traffic** - tables that had reads or writes recently. Per-table latency histograms exist only for these tables, so they add many more series than idle tables.
 * **# Service Levels** - user service levels, not counting the internal driver service level.
 
+Calculating Loki Resource requirements
+......................................
+
+Loki is optional. If you use it to collect the ScyllaDB logs, add the following to the Prometheus requirements:
+
+* **CPU and memory** - 1 vCPU and 1GB
+* **Disk** - the size of the logs that all the nodes send in a day, multiplied by the retention in days. Loki compresses the logs, so this leaves room for bursts.
+
+To see how much a node logs in a day, run on the node:
+
+.. code-block:: shell
+
+   journalctl -u scylla-server --since "1 day ago" | wc -c
+
+For example, 6 nodes that log 100MB a day each, with a retention of 7 days, need 6 * 100MB * 7 ~ 4.2GB.
+
+The default retention is 24 hours. Set it with ``--loki-retention``, and use ``-k`` to keep the logs in a directory outside the container.
+See the Loki options of :doc:`The start-all.sh script </install/start-all>`.
+
 .. Rounded values used in the text above, written by prometheus_sizing.py --update-doc.
 
 .. |DISK_BYTES_PER_SERIES_PER_DAY| replace:: 3.5KB
