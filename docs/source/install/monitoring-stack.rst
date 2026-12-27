@@ -458,6 +458,24 @@ Restart rsyslog for the configuration to take effect.
 
    systemctl restart rsyslog
 
+Collect logs from ScyllaDB in Docker
+....................................
+
+To evaluate log collection with ScyllaDB in Docker, use Docker's syslog logging driver. Start Scylla Monitoring Stack first, then run ScyllaDB. If both run on the same host:
+
+.. code-block:: sh
+
+   docker run -d --name scylla \
+     --log-driver syslog \
+     --log-opt syslog-address=tcp://127.0.0.1:1514 \
+     --log-opt syslog-format=rfc5424 \
+     --log-opt tag=scylla \
+     scylladb/scylla
+
+If Scylla Monitoring Stack runs on another host, replace ``127.0.0.1`` with its IP.
+
+.. note:: Use this setup for evaluation only. All the ScyllaDB log lines have the ``error`` severity, so alerts on warnings do not fire, and all the containers on a host share one ``instance`` label. In production, use rsyslog.
+
 View Grafana Dashboards
 -----------------------
 
