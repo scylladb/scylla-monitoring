@@ -103,6 +103,9 @@ while getopts ':htDv:j:M:S:B:P:s:R:F' option; do
 		;;
 	esac
 done
+if [ -z "$VERSIONS" ]; then
+	VERSIONS=${DEFAULT_VERSION[$VERSION_FOR_DEFAULTS]}
+fi
 if [[ -z "$TEST_ONLY" ]]; then
 	mkdir -p grafana/build
 fi
