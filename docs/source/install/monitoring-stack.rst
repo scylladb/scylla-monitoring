@@ -417,22 +417,6 @@ Stop
    ./kill-all.sh
 
 
-Start a Specific Scylla Monitoring Stack Version
-.................................................
-
-By default, start-all.sh will start with the ``any`` dashboards, which serve every supported Scylla version, and, when the stack runs with Scylla Manager, the ``any`` Scylla Manager dashboard, which serves every supported Scylla Manager version.
-
-You can specify specific scylla version with the ``-v`` flag and Scylla Manager version with ``-M`` flag.
-
-Multiple versions are supported. For example:
-
-.. code-block:: sh
-
-   ./start-all.sh -v 2020.1,2019.1 -M 2.1 -d prometheus-data
-
-will load the dashboards for Scylla Enterprise versions ``2020.1`` and ``2019.1`` and the dashboard for Scylla Manager ``2.1``
-
-
 Accessing the `localhost`
 .........................
 
@@ -473,6 +457,24 @@ Restart rsyslog for the configuration to take effect.
 
 
    systemctl restart rsyslog
+
+Collect logs from ScyllaDB in Docker
+....................................
+
+To evaluate log collection with ScyllaDB in Docker, use Docker's syslog logging driver. Start Scylla Monitoring Stack first, then run ScyllaDB. If both run on the same host:
+
+.. code-block:: sh
+
+   docker run -d --name scylla \
+     --log-driver syslog \
+     --log-opt syslog-address=tcp://127.0.0.1:1514 \
+     --log-opt syslog-format=rfc5424 \
+     --log-opt tag=scylla \
+     scylladb/scylla
+
+If Scylla Monitoring Stack runs on another host, replace ``127.0.0.1`` with its IP.
+
+.. note:: Use this setup for evaluation only. All the ScyllaDB log lines have the ``error`` severity, so alerts on warnings do not fire, and all the containers on a host share one ``instance`` label. In production, use rsyslog.
 
 View Grafana Dashboards
 -----------------------

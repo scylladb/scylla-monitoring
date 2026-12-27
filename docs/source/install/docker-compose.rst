@@ -26,7 +26,7 @@ Run ``make_compose.py`` from the monitoring directory, with the options you woul
 
 .. code-block:: shell
 
-   ./make_compose.py -d /path/to/prometheus/data -v 2025.3 -s prometheus/scylla_servers.yml
+   ./make_compose.py -d /path/to/prometheus/data -s prometheus/scylla_servers.yml
 
 ``make_compose.py`` accepts every ``start-all.sh`` option (see :doc:`The start-all.sh script <start-all>`),
 reads ``env.sh`` the same way, and rejects an option it cannot express in Docker Compose. It writes:
@@ -45,7 +45,7 @@ Or let ``make_compose.py`` run it, with ``--compose``:
 
 .. code-block:: shell
 
-   ./make_compose.py --compose -d /path/to/prometheus/data -v 2025.3
+   ./make_compose.py --compose -d /path/to/prometheus/data
 
 ``./start-all.sh --compose [options]`` does the same.
 

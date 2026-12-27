@@ -282,12 +282,9 @@ Use the -h flag to get help information.
 You can use the `make_dashboards.py` to generate a single dashboard, but it's usually easier to use the
 `generate-dashboards.sh` wrapper.
 
-When you're done changing an existing dashboard template, run the `generate-dashboards.sh` with the current version,
-to replace your existing dashboards.
+When you're done changing an existing dashboard template, run `generate-dashboards.sh` to replace your existing dashboards:
 
-For example, if you are changing a dashboard in Scylla Enterprise version 2020.1 run:
-
-``.\generate-dashboards.sh -v 2020.1``
+``./generate-dashboards.sh``
 
 .. note::  generate-dashboards.sh will update the dashboards in place, there is no need for a restart for the changes to take effect, just refresh the dashboard.
 

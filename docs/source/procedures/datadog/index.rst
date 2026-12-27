@@ -49,7 +49,8 @@ Per-shards metrics adds load and cost to both the Prometheus server and Datadog 
 Upload the Dashboard
 ====================
 Download the dashboard file :download:`dashboard.json <dashboard.json>`.
-Create a new dashboard in Datadog and import the json file you downloaded.
+Create a new dashboard in Datadog and choose **Screenboard** as the dashboard type. The dashboard uses a free-form layout, so importing it to another type fails.
+Open the new dashboard, click **Configure**, choose **Import dashboard JSON**, and import the file you downloaded.
 
 Using the Dashboard
 ===================

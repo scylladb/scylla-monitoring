@@ -98,14 +98,6 @@ If there are no data points, or if a node appears to be unreachable when you kno
 
   * Confirm Prometheus is pointing to the wrong target. Check your ``prometheus/scylla_servers.yml``. Make sure Prometheus is pulling data from the Scylla server.
 
-  * Your dashboard and Scylla version may not be aligned. You can specify a specific Scylla version with ``-v`` flag to the start-all.sh script.
-
-For example:
-
-.. code-block:: shell
-
-   ./start-all.sh -v 2024.1
-
 More on start-all.sh :doc:`options </install/monitoring-stack>`.
 
 
@@ -182,13 +174,34 @@ If you are using a standalone Prometheus server, make sure to copy the Prometheu
 Reducing the total number of metrics
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 In ScyllaDB, metrics are reported per shard (core) per node. A cluster with a high number of nodes and cores reports an increased number of metrics which might overload the Monitoring system like Prometheus or Datadog.
-Below is one way to reduce the number of metrics reported per ScyllaDB Node.
+Below are ways to reduce the number of metrics reported per ScyllaDB Node.
 
 Remove interrupts from node_exporter
 ....................................
 
 By default, node_exporter reports interrupt metrics. You can disable interrupts reporting by editing
 `/etc/sysconfig/scylla-node-exporter` and remove --collector.interrupts from it.
+
+Drop metrics in ScyllaDB
+........................
+
+ScyllaDB can drop metrics before Prometheus reads them. The rules are similar to Prometheus relabel rules, and the metric names in them have no ``scylla_`` prefix.
+
+Setting rules replaces all the current rules, so include the rules that you want to keep. To see the current rules, run:
+
+.. code-block:: shell
+
+   curl http://localhost:10000/v2/metrics-config/
+
+For example, to drop the I/O queue metrics, run on each node:
+
+.. code-block:: shell
+
+   curl -X POST -H 'Content-Type: application/json' -d '[{"source_labels": ["__name__"], "regex": "io_queue.*", "action": "drop"}]' http://localhost:10000/v2/metrics-config/
+
+To report the metrics again, send the same rule with the ``keep`` action. The rules apply until the node restarts.
+
+.. note:: Dashboard panels that use a dropped metric show no data, and alerts that use it do not fire. Check your dashboards and alert rules before you drop a metric.
 
 Working with Wireshark
 ^^^^^^^^^^^^^^^^^^^^^^^
