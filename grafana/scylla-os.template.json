@@ -215,6 +215,14 @@
                                 "spec/description": "The average write time to disk",
                                 "spec/data/spec/queries/0/spec/query/spec/expr": "rate(node_disk_write_time_seconds_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])/rate(node_disk_writes_completed_total{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", device=~\"$monitor_disk\", job=~\"node_exporter.*\"}[4m])",
                                 "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{dc}} {{rack}} {{instance}} {{device}}"
+                            },
+                            {
+                                "span": 3,
+                                "class": "percentunit_panel",
+                                "spec/title": "Disk utilization vs. configured limit",
+                                "spec/description": "How much of the disk limits configured in io_properties.yaml ScyllaDB uses, per I/O group. Reads and writes, bandwidth and IOPS are combined into one value. At 100% ScyllaDB is limited by the configured disk capacity.\n\nThe value is only as accurate as the limits in io_properties.yaml.\n\nscylla_io_queue_consumption",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "sum(rate(scylla_io_queue_consumption{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", mountpoint!=\"\"}[4m])) by (dc, rack, instance, mountpoint, iogroup, stream)",
+                                "spec/data/spec/queries/0/spec/query/spec/legendFormat": "{{dc}} {{rack}} {{instance}} {{mountpoint}} group {{iogroup}} {{stream}}"
                             }
                         ],
                         "hideHeader": true
