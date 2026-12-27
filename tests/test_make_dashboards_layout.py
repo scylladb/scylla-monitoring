@@ -143,4 +143,34 @@ plain = copy.deepcopy(tagged)
 md.update_object(plain, TYPES, [md.MASTER_VERSION], [], {})
 assert "dashversion" not in json.dumps(plain)
 
+# issue 3033: grid positions
+def positions(*grid_pos):
+    template = copy.deepcopy(EXAMPLE)
+    template["dashboard"]["tabs"] = [{"class": "row", "title": "Grid", "panels": [
+        {"class": "rps_panel", "gridPos": dict(g)} for g in grid_pos]}]
+    items = sections(build(template)["layout"])[0]["spec"]["layout"]["spec"]["items"]
+    return [(i["spec"]["x"], i["spec"]["y"]) for i in items]
+
+
+# a panel that does not fit in the rest of the row starts the next one
+got = positions({"w": 16, "h": 6}, {"w": 16, "h": 6})
+assert got == [(0, 0), (0, 6)], got
+
+# the next row starts below the tallest panel of the row, not below the last one
+got = positions({"w": 12, "h": 12}, {"w": 12, "h": 6}, {"w": 24, "h": 8})
+assert got == [(0, 0), (12, 0), (0, 12)], got
+got = positions({"w": 8, "h": 12}, {"w": 8, "h": 6}, {"w": 12, "h": 4}, {"w": 12, "h": 2}, {"w": 24, "h": 6})
+assert got == [(0, 0), (8, 0), (0, 12), (12, 12), (0, 16)], got
+
+# an explicit x is kept
+got = positions({"w": 12, "h": 6}, {"x": 14, "w": 10, "h": 6}, {"w": 6, "h": 6})
+assert got == [(0, 0), (14, 0), (0, 6)], got
+
+# issue 3033: a path index past the end of its list is an error that names the key
+for path in ("spec/variables/0/spec/name", "spec/variables/0"):
+    bad = copy.deepcopy(EXAMPLE)
+    bad["dashboard"]["spec/variables"] = []
+    bad["dashboard"][path] = "x"
+    raises(bad, f"'{path}'")
+
 print("ok")

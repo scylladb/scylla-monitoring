@@ -222,22 +222,25 @@ def apply_path_overrides(obj, types=None, version=None, products=None, exact_mat
                 val = [v for v in val if v is not None]
         parts = key.split('/')
         target = obj
-        for i, part in enumerate(parts[:-1]):
-            next_part = parts[i + 1]
+        try:
+            for i, part in enumerate(parts[:-1]):
+                next_part = parts[i + 1]
+                if isinstance(target, list):
+                    target = target[int(part)]
+                else:
+                    # create the next level as list or dict based on whether next part is numeric
+                    try:
+                        int(next_part)
+                        target = target.setdefault(part, [])
+                    except ValueError:
+                        target = target.setdefault(part, {})
+            last = parts[-1]
             if isinstance(target, list):
-                target = target[int(part)]
+                target[int(last)] = val
             else:
-                # create the next level as list or dict based on whether next part is numeric
-                try:
-                    int(next_part)
-                    target = target.setdefault(part, [])
-                except ValueError:
-                    target = target.setdefault(part, {})
-        last = parts[-1]
-        if isinstance(target, list):
-            target[int(last)] = val
-        else:
-            target[last] = val
+                target[last] = val
+        except IndexError:
+            raise ValueError(f"path override '{key}': list index out of range") from None
 
 def update_object(obj, types, version, products, exact_match_replace):
     global id
@@ -436,6 +439,7 @@ def make_grafana_13(results, args):
         layout_items = []
         x = 0
         y = 0
+        row_height = 0
         for panel in panels:
             panel_id = panel.get("id")
             if panel_id is None:
@@ -485,14 +489,22 @@ def make_grafana_13(results, args):
                 }
                 if span is not None:
                     gp.setdefault("w", int(span) * 2)
+                width = gp.get("w", 6)
+                height = gp.get("h", default_height)
+                if "x" not in gp and x > 0 and x + width > 24:
+                    x = 0
+                    y = y + row_height
+                    row_height = 0
                 item["spec"]["x"] = gp.get("x", x)
                 item["spec"]["y"] = gp.get("y", y)
-                item["spec"]["width"] = gp.get("w", 6)
-                item["spec"]["height"] = gp.get("h", default_height)
-                x = x + item["spec"]["width"]
+                item["spec"]["width"] = width
+                item["spec"]["height"] = height
+                x = x + width
+                row_height = max(row_height, height)
                 if x >= 24:
                     x = 0
-                    y = y + item["spec"]["height"]
+                    y = y + row_height
+                    row_height = 0
                 if conditional_rendering is not None:
                     item["spec"]["conditionalRendering"] = conditional_rendering
                 if panel_repeat is not None:
