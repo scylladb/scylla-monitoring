@@ -85,9 +85,11 @@ other by container name, so image rendering works with ``-A 127.0.0.1`` and neit
 
 **-g Grafana port** Override the default Grafana port. This is done using port mapping. Note that port mapping does not work when using the host network.
 
-**-a admin password** Allows specifying the admin password.
+**-a admin password** Set the password of the Grafana ``admin`` user (default: ``admin``). It does not change what anonymous users can do; see ``-Q`` and ``--disable-anonymous``.
 
-**-Q Grafana anonymous role** By default, anonymous users have admin privileges. That means they can create and edit dashboards. The ``-Q`` flag changes this behavior by setting the role privileges to one of Admin, Editor, or Viewer.
+**-Q Grafana anonymous role** Set the role of anonymous users, who use Grafana without logging in, to one of Admin, Editor, or Viewer. The default, Admin, is for testing only: it gives anyone who can reach Grafana administrator access, including to its data sources and service accounts. See :ref:`securing-grafana`.
+
+**--disable-anonymous** Require users to log in to Grafana.
 
 **--allow-embedding** Enable embedding Grafana dashboards in iframes. Sets the required cookie security settings for cross-origin embedding.
 
@@ -143,6 +145,37 @@ Grafana supports LDAP_ for authentication and authorization.
 Use the ``-P`` flag to supply an LDAP configuration file.
 
 **-P ldap-config-file**
+
+With ``-P``, anonymous access is disabled.
+
+.. _securing-grafana:
+
+Securing Grafana for Production
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+The default Grafana access settings are for testing only: anonymous users are administrators, and the password of the
+``admin`` user is ``admin``. In production:
+
+* Set the admin password, with ``-a`` or with ``GRAFANA_ADMIN_PASSWORD`` in ``env.sh``. Do it also when anonymous users
+  are viewers, because the login page is still available to them. Grafana uses this password only when it creates its
+  database; with an existing external Grafana directory (``-G``), change the password in Grafana.
+* Limit anonymous users with ``-Q Viewer``, or require a login with ``--disable-anonymous``.
+* Limit network access to the monitoring server, and serve Grafana over HTTPS, for example with a reverse proxy.
+  When users reach Grafana only over HTTPS, set ``GF_SECURITY_COOKIE_SECURE=true`` in ``env.sh``.
+
+For example, to let anonymous users only view the dashboards:
+
+.. code-block:: shell
+
+   ./start-all.sh -a <admin-password> -Q Viewer
+
+The stack hides the Grafana version from anonymous users, does not load user avatars from Gravatar, and does not offer to
+publish snapshots to an external server. To change one of these, set ``GF_AUTH_ANONYMOUS_HIDE_VERSION``,
+``GF_SECURITY_DISABLE_GRAVATAR`` or ``GF_SNAPSHOTS_EXTERNAL_ENABLED`` in ``env.sh``.
+
+See Grafana's `security hardening guide`_ for more options.
+
+.. _`security hardening guide`: https://grafana.com/docs/grafana/latest/setup-grafana/configure-security/configure-security-hardening/
 
 Prometheus Related Commands
 ---------------------------
