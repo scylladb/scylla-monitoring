@@ -586,7 +586,7 @@ printf "Wait for Grafana container to start."
 RETRIES=60
 TRIES=0
 if [ ! "$QUICK_STARTUP" = "1" ]; then
-    until $(curl --output /dev/null -f --silent http://localhost:$GRAFANA_PORT/api/org) || [ $TRIES -eq $RETRIES ]; do
+    until $(curl --output /dev/null -f --silent http://localhost:$GRAFANA_PORT/api/health) || [ $TRIES -eq $RETRIES ]; do
     	printf '.'
     	((TRIES = TRIES + 1))
     	sleep 1
