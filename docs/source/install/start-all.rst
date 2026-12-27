@@ -54,10 +54,6 @@ This flag places the Grafana data directory outside of its container and, by doi
 This is only important if you are creating your own dashboards using the Grafana GUI and wish to keep them.
 If not used, each run of the containers will clear all of Grafana's information.
 
-**-v comma-separated versions** Each Scylla version comes with its own set of dashboards. By default, Grafana starts with the ``any`` set, which serves every supported Scylla version. The ``-v`` flag allows specifying a specific version or versions.
-
-**-M scylla-manager version** Each Scylla-Manager version has its own dashboard. By default, Grafana starts with the ``any`` dashboard, which serves every supported Scylla Manager version. The ``-M`` flag allows specifying a specific version.
-
 **--no-manager** Run the stack without Scylla Manager: no manager dashboards, and Prometheus scrapes neither Scylla Manager nor its agents.
 ``NO_MANAGER=1`` in ``env.sh`` or the environment sets it as the default, which ``-M``, ``-N`` or ``-L`` on the command line overrides.
 ``--no-manager`` takes precedence over ``-M``, ``-N`` and ``-L``, and ``--no-manager`` and ``NO_MANAGER=1`` take precedence over what was recorded with an ``--archive``.

@@ -437,12 +437,10 @@ different, we will assume that you used yum/dnf install.
 
 4. Provision the Dashboards
 
-For example Scylla Open-source version 5.4 and Scylla manager version 2.4
-
 .. code-block:: shell
 
-   sudo cp grafana/load.yaml /etc/grafana/provisioning/dashboards/load.5.4.yaml
-   sudo cp grafana/load.yaml /etc/grafana/provisioning/dashboards/load.manager_3.3.yaml
+   sudo cp grafana/load.yaml /etc/grafana/provisioning/dashboards/load.any.yaml
+   sudo cp grafana/load.yaml /etc/grafana/provisioning/dashboards/load.manager_any.yaml
    sudo mkdir -p /var/lib/grafana/dashboards
    sudo cp -r grafana/build/* /var/lib/grafana/dashboards
 
@@ -451,11 +449,11 @@ Edit the ``load.*`` you just copied. For example
 
 .. code-block:: shell
 
-   $ cat /etc/grafana/provisioning/dashboards/load.manager_3.3.yaml
+   $ cat /etc/grafana/provisioning/dashboards/load.manager_any.yaml
    apiVersion: 1
 
    providers:
-   - name: 'manager_3.3'
+   - name: 'manager_any'
      orgId: 1
      folder: ''
      type: file
@@ -463,13 +461,13 @@ Edit the ``load.*`` you just copied. For example
      allowUiUpdates: true
      updateIntervalSeconds: 10 #how often Grafana will scan for changed dashboards
      options:
-       path: /var/lib/grafana/dashboards/manager_3.3
+       path: /var/lib/grafana/dashboards/manager_any
 
-   $ cat /etc/grafana/provisioning/dashboards/load.5.4.yaml
+   $ cat /etc/grafana/provisioning/dashboards/load.any.yaml
    apiVersion: 1
 
    providers:
-   - name: '5.4'
+   - name: 'any'
      orgId: 1
      folder: ''
      type: file
@@ -477,8 +475,7 @@ Edit the ``load.*`` you just copied. For example
      allowUiUpdates: true
      updateIntervalSeconds: 10 #how often Grafana will scan for changed dashboards
      options:
-       path: /var/lib/grafana/dashboards/ver_5.4
-.. note:: A note about using folders, if you provision multiple Scylla versions, use the version as a folder name. Otherwise, no need to configure a FOLDER.
+       path: /var/lib/grafana/dashboards/ver_any
 
 
 5. Set the data source by copy ``datasource.yml`` and edit it

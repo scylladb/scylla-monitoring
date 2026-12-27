@@ -76,6 +76,10 @@ To validate that the Monitoring stack starts correctly, first in parallel to the
 
                 ./start-all.sh -p 9091 -g 3001 -m 9095
 
+.. note::
+
+   As of ScyllaDB Monitoring 4.18, one set of dashboards serves every supported ScyllaDB and ScyllaDB Manager version. Run ``start-all.sh`` without the ``-v`` and ``-M`` flags.
+
 Browse to ``http://{ip}:9091``
 And check the Grafana dashboard
 

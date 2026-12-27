@@ -98,14 +98,6 @@ If there are no data points, or if a node appears to be unreachable when you kno
 
   * Confirm Prometheus is pointing to the wrong target. Check your ``prometheus/scylla_servers.yml``. Make sure Prometheus is pulling data from the Scylla server.
 
-  * Your dashboard and Scylla version may not be aligned. You can specify a specific Scylla version with ``-v`` flag to the start-all.sh script.
-
-For example:
-
-.. code-block:: shell
-
-   ./start-all.sh -v 2024.1
-
 More on start-all.sh :doc:`options </install/monitoring-stack>`.
 
 

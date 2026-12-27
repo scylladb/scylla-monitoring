@@ -417,22 +417,6 @@ Stop
    ./kill-all.sh
 
 
-Start a Specific Scylla Monitoring Stack Version
-.................................................
-
-By default, start-all.sh will start with the ``any`` dashboards, which serve every supported Scylla version, and, when the stack runs with Scylla Manager, the ``any`` Scylla Manager dashboard, which serves every supported Scylla Manager version.
-
-You can specify specific scylla version with the ``-v`` flag and Scylla Manager version with ``-M`` flag.
-
-Multiple versions are supported. For example:
-
-.. code-block:: sh
-
-   ./start-all.sh -v 2020.1,2019.1 -M 2.1 -d prometheus-data
-
-will load the dashboards for Scylla Enterprise versions ``2020.1`` and ``2019.1`` and the dashboard for Scylla Manager ``2.1``
-
-
 Accessing the `localhost`
 .........................
 
