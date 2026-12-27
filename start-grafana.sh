@@ -567,6 +567,9 @@ docker run -d $DOCKER_PARAM ${DOCKER_LIMITS["grafana"]} -i $USER_PERMISSIONS $PO
 	-e "GF_SECURITY_ALLOW_EMBEDDING=$GRAFANA_ALLOW_EMBEDDING" \
 	-e "GF_SECURITY_COOKIE_SECURE=$GRAFANA_COOKIE_SECURE" \
 	-e "GF_SECURITY_COOKIE_SAMESITE=$GRAFANA_COOKIE_SAMESITE" \
+	-e "GF_SECURITY_DISABLE_GRAVATAR=true" \
+	-e "GF_AUTH_ANONYMOUS_HIDE_VERSION=true" \
+	-e "GF_SNAPSHOTS_EXTERNAL_ENABLED=false" \
 	"${GRAFANA_ENV_COMMAND[@]}" \
 	"${FEATURE_TOGGLES[@]}" \
 	"${proxy_args[@]}" \
@@ -583,7 +586,7 @@ printf "Wait for Grafana container to start."
 RETRIES=60
 TRIES=0
 if [ ! "$QUICK_STARTUP" = "1" ]; then
-    until $(curl --output /dev/null -f --silent http://localhost:$GRAFANA_PORT/api/org) || [ $TRIES -eq $RETRIES ]; do
+    until $(curl --output /dev/null -f --silent http://localhost:$GRAFANA_PORT/api/health) || [ $TRIES -eq $RETRIES ]; do
     	printf '.'
     	((TRIES = TRIES + 1))
     	sleep 1

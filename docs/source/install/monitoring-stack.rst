@@ -480,7 +480,9 @@ View Grafana Dashboards
 -----------------------
 
 Point your browser to ``your-server-ip:3000``
-By default, Grafana authentication is disabled. To enable it and set a password for user admin use the ``-a`` option.
+
+By default, anyone who can reach Grafana is an administrator, without logging in. This is for testing only. For production, set the admin password with ``-a``, and limit anonymous users with ``-Q Viewer`` or require a login with ``--disable-anonymous``.
+See :ref:`securing-grafana`.
 
 Iframe embedding is disabled by default. Use ``--allow-embedding``, set ``GF_SECURITY_ALLOW_EMBEDDING=true`` in the environment or in ``env.sh``, to enable it. Cross-origin embedding requires HTTPS.
 See :doc:`start-all` for details.

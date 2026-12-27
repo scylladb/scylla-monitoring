@@ -974,7 +974,8 @@ def build(argv, environ=None, cwd=None, env_file=None, ids=None):
            "GF_PROVISIONING_PERMITTED_PROVISIONED_PATHS=/var/lib/grafana/dashboards/",
            "GF_SERVER_ENABLE_GZIP=" + (v.get("SERVER_ENABLE_GZIP") or "true"),
            "GF_SECURITY_ALLOW_EMBEDDING=" + allow, "GF_SECURITY_COOKIE_SECURE=" + secure,
-           "GF_SECURITY_COOKIE_SAMESITE=" + samesite]
+           "GF_SECURITY_COOKIE_SAMESITE=" + samesite, "GF_SECURITY_DISABLE_GRAVATAR=true",
+           "GF_AUTH_ANONYMOUS_HIDE_VERSION=true", "GF_SNAPSHOTS_EXTERNAL_ENABLED=false"]
     # as start-grafana.sh: every GF_* variable env.sh, or the environment, sets
     # goes to Grafana, in place of the default here; a -c, -D or --limit value
     # that sets it wins. The values go in .env, as secrets do, off the compose

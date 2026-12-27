@@ -80,6 +80,10 @@ To validate that the Monitoring stack starts correctly, first in parallel to the
 
    As of ScyllaDB Monitoring 4.18, one set of dashboards serves every supported ScyllaDB and ScyllaDB Manager version. Run ``start-all.sh`` without the ``-v`` and ``-M`` flags.
 
+.. note::
+
+   As of ScyllaDB Monitoring 4.18, Grafana does not offer to publish snapshots to an external server. Set ``GF_SNAPSHOTS_EXTERNAL_ENABLED=true`` in ``env.sh`` to allow it.
+
 Browse to ``http://{ip}:9091``
 And check the Grafana dashboard
 
