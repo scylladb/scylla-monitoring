@@ -545,6 +545,18 @@
                 }
             },
             {
+                "class": "report_versions_variable",
+                "spec/query/spec/__legacyStringValue": "query_result(label_join(count_values by (version) (\"nodes\", count by (version) (scylla_scylladb_current_version{cluster=\"$sm_cluster_id\"})), \"report\", \" x \", \"nodes\", \"version\"))"
+            },
+            {
+                "class": "report_topology_variable",
+                "spec/query/spec/__legacyStringValue": "query_result(label_replace(count_values(\"n\", count(count by (dc) (up{job=\"scylla\", cluster=\"$sm_cluster_id\"}))), \"report\", \"$1 DCs\", \"n\", \"(.*)\") or label_replace(count_values(\"n\", count(count by (dc, rack) (up{job=\"scylla\", cluster=\"$sm_cluster_id\", rack!=\"\"}))), \"report\", \"$1 racks\", \"n\", \"(.*)\") or label_replace(count_values(\"n\", count(up{job=\"scylla\", cluster=\"$sm_cluster_id\"})), \"report\", \"$1 nodes\", \"n\", \"(.*)\") or label_replace(count_values(\"n\", sum(up{job=\"scylla\", cluster=\"$sm_cluster_id\"} == bool 0)), \"report\", \"$1 nodes down\", \"n\", \"(.*)\"))"
+            },
+            {
+                "class": "report_alerts_variable",
+                "spec/query/spec/__legacyStringValue": "query_result(count by (alertname) (count_over_time(ALERTS{alertstate=\"firing\", cluster=\"$sm_cluster_id\"}[$__range])))"
+            },
+            {
                 "class": "hidden_query_variable",
                 "spec/name": "sm_cluster",
                 "spec/label": "sm_cluster",
