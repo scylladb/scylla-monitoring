@@ -1162,8 +1162,8 @@
                             {
                                 "class": "percent_panel",
                                 "spec/title": "Compactions CPU Runtime",
-                                "spec/description": "Percentage of CPU time used by compaction",
-                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], ($func(rate(scylla_scheduler_runtime_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", group=\"compaction\"}[$__rate_interval])) by ([[by]]))/10)"
+                                "spec/description": "Percentage of CPU time used by regular and maintenance compactions.\n\nMaintenance compactions, such as major, cleanup and scrub, run in the maintenance_compaction scheduling group.\n\nscylla_scheduler_runtime_ms",
+                                "spec/data/spec/queries/0/spec/query/spec/expr": "$topbottom([[filter_limit]], ($func(sum without (group) (rate(scylla_scheduler_runtime_ms{instance=~\"[[node]]\",cluster=\"$cluster\", dc=~\"$dc\", rack=~\"$rack\", shard=~\"[[shard]]\", group=~\"compaction|maintenance_compaction\"}[$__rate_interval]))) by ([[by]]))/10)"
                             },
                             {
                                 "conditionalRendering": {
