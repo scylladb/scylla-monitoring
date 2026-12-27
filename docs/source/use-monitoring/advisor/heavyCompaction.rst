@@ -16,5 +16,5 @@ If this is the case, you can do one of the following:
 
 * Enforce ``min_threshold`` by setting ``compaction_enforce_min_threshold: true`` in the ``scylla.yml`` configuration file (`default is False <https://docs.scylladb.com/manual/stable/reference/configuration-parameters.html#confval-compaction_enforce_min_threshold>`_).
   As a result, ScyllaDB will compact only the buckets that contain the number of SSTables specified with ``min_threshold``
-  or more. See `STCS options <https://docs.scylladb.com/getting-started/compaction/#stcs-options>`_ for details.
+  or more. See `STCS options <https://docs.scylladb.com/manual/stable/cql/compaction.html#stcs-options>`_ for details.
 
