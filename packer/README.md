@@ -87,7 +87,7 @@ and from GCP (`gcp_project_id`). It is a dry run unless `--delete` is given:
 # show what would be removed
 ./delete_cloud_images.sh --name scylladb-monitor-4-16-0-rc0-2026-06-28t11-42-58z
 
-# a trailing * matches several builds; restrict to one cloud with --cloud aws|gcp
+# a trailing * after a full version matches several builds; restrict to one cloud with --cloud aws|gcp
 ./delete_cloud_images.sh --name 'scylladb-monitor-4-16-0-rc*' --cloud aws
 
 # actually delete
