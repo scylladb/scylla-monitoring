@@ -147,6 +147,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.event.repository.node_id }}
           BASE_BRANCH: ${{ github.event.repository.default_branch }}
           LOCKFILE: ${{ steps.validated-lockfile.outputs.path }}
           PR_BRANCH: automation/docs-update-dependencies
@@ -173,17 +174,45 @@ jobs:
             Make sure the docs build completes without errors and the site renders
             correctly at http://localhost:5500.
         run: |
-          gh auth setup-git
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
           # Only replace the automation branch if it has not changed since checkout.
-          expected_head=$(git rev-parse --verify "refs/remotes/origin/$PR_BRANCH" 2>/dev/null || true)
-          git switch -c "$PR_BRANCH"
-          git add -- "$LOCKFILE"
-          git commit -m "chore(docs): update dependencies" -m "$PR_BODY"
-          git push --force-with-lease="refs/heads/$PR_BRANCH:$expected_head" \
-            origin "HEAD:refs/heads/$PR_BRANCH"
+          expected_head=$(git rev-parse --verify "refs/remotes/origin/$PR_BRANCH" 2>/dev/null \
+            || echo 0000000000000000000000000000000000000000)
+          base_sha=$(git rev-parse HEAD)
+
+          new_branch="$PR_BRANCH-new"
+
+          update_refs() {
+            jq -n --arg repo "$REPO_ID" --argjson refs "$1" '{
+              query: "mutation($input: UpdateRefsInput!) { updateRefs(input: $input) { clientMutationId } }",
+              variables: {input: {repositoryId: $repo, refUpdates: $refs}}
+            }' | gh api graphql --input -
+          }
+
+          # Commit through the API on a temporary branch: GitHub signs that
+          # commit, and all branches require signed commits.
+          update_refs "$(jq -n --arg new "refs/heads/$new_branch" --arg base "$base_sha" \
+            '[{name: $new, afterOid: $base, force: true}]')"
+
+          # The lockfile is too large for a command line argument.
+          base64 -w0 -- "$LOCKFILE" > "$RUNNER_TEMP/lockfile.b64"
+          jq -n --rawfile contents "$RUNNER_TEMP/lockfile.b64" --arg path "$LOCKFILE" \
+            --arg repo "$GH_REPO" --arg branch "$new_branch" --arg head "$base_sha" --arg body "$PR_BODY" '{
+              query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+              variables: {input: {
+                branch: {repositoryNameWithOwner: $repo, branchName: $branch},
+                expectedHeadOid: $head,
+                message: {headline: "chore(docs): update dependencies", body: $body},
+                fileChanges: {additions: [{path: $path, contents: $contents}]}
+              }}
+            }' > "$RUNNER_TEMP/commit.json"
+          commit=$(gh api graphql --input "$RUNNER_TEMP/commit.json" \
+            --jq '.data.createCommitOnBranch.commit.oid')
+
+          # Move the automation branch to the commit and delete the temporary one.
+          update_refs "$(jq -n --arg pr "refs/heads/$PR_BRANCH" --arg new "refs/heads/$new_branch" \
+            --arg before "$expected_head" --arg commit "$commit" --arg none "$(printf '0%.0s' {1..40})" \
+            '[{name: $pr, beforeOid: $before, afterOid: $commit, force: true},
+              {name: $new, beforeOid: $commit, afterOid: $none}]')"
 
           body_file="$RUNNER_TEMP/docs-update-dependencies-pr.md"
           printf '%s\n' "$PR_BODY" > "$body_file"
