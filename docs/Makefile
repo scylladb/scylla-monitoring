@@ -17,10 +17,6 @@ TESTSPHINXOPTS  = $(ALLSPHINXOPTS) -W --keep-going
 all: dirhtml
 
 # Setup commands
-.PHONY: setupenv
-setupenv:
-	pip install -q uv
-
 .PHONY: setup
 setup:
 	$(UV) sync
