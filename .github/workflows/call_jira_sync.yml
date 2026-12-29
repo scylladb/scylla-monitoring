@@ -4,10 +4,7 @@ on:
   pull_request_target:
     types: [opened, edited, ready_for_review, review_requested, labeled, unlabeled, closed]
 
-permissions:
-  contents: read
-  pull-requests: write
-  issues: write
+permissions: {}
 
 jobs:
   # The sync writes to Jira with a secret, so run it only for events caused by
@@ -54,6 +51,10 @@ jobs:
   jira-sync:
     needs: authorize
     if: needs.authorize.outputs.trusted == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     uses: scylladb/github-automation/.github/workflows/main_pr_events_jira_sync.yml@main
     with:
       caller_action: ${{ github.event.action }}
