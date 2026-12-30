@@ -12,14 +12,17 @@ Run some of them, with their paths relative to the repository root:
 tests/run.sh tests/test_make_dashboards_layout.py
 ```
 
-`tests/test_loki.py` and `tests/test_thanos.py` start real servers with
-docker and take a minute, so `tests/run.sh` runs them only when they are given.
+`tests/test_loki.py`, `tests/test_thanos.py` and
+`tests/test_scylla_datasource_e2e.py` start real servers with docker and take a
+minute, so `tests/run.sh` runs them only when they are given.
 They need docker and the images at the versions `versions.sh` sets:
 `grafana/loki` for the Loki test, `thanosio/thanos` and `prom/prometheus` for
-the Thanos test. Without them, a test is skipped:
+the Thanos test; the datasource test needs the Grafana, Prometheus and
+Alertmanager images, and `scylladb/scylla:2026.2` or the version in
+`SCYLLA_VERSION`. Without them, a test is skipped:
 
 ```
-tests/run.sh tests/test_loki.py tests/test_thanos.py
+tests/run.sh tests/test_loki.py tests/test_thanos.py tests/test_scylla_datasource_e2e.py
 ```
 
 `tests/test_thanos.py` needs ports 10903, 10904, 10912, 10991 and 10992
