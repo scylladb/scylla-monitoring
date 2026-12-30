@@ -1090,6 +1090,18 @@ class Stack:
         write_file(path, text, 0o600)
         self.sh(["docker", "restart", self.grafana_name(argv)])
 
+    def drop_login(self, argv, cfg):
+        """Without a login, start-all.sh keeps the ScyllaDB datasource file it
+        finds; removes the one with a login that is no longer configured.
+        A file of configure_scylla_datasource.py stays."""
+        datasource = cfg.get("grafana", {}).get("datasource", {})
+        path = os.path.join(self.stack_dir(argv, "grafana"), "provisioning", "datasources", "datasource.scylla.yml")
+        if datasource.get("scylla_user") and datasource.get("scylla_password") or not os.path.exists(path):
+            return
+        with open(path) as f:
+            if "configure_scylla_datasource.py" not in f.readline():
+                os.unlink(path)
+
     def thanos_datasource(self, argv, delete, restart=False):
         """With delete, writes thanos.yaml as a file that deletes the Thanos
         data source, in place of the one start-all.sh wrote or of none, since
@@ -1225,6 +1237,7 @@ class Stack:
                 self.thanos_datasource(argv, False)
         if RESTART in actions:
             with timed("apply: " + RESTART):
+                self.drop_login(argv, new)
                 self.restart_stack(argv, env, new, first=old is None, traefik=traefik,
                                    was_compose=self.mode(previous) if previous else None,
                                    old_argv=normalize(previous, self.dirs)[0] if previous else None)
