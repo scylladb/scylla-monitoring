@@ -351,11 +351,53 @@ Scylla-Monitoring version 3.5 and higher can read tables from a ScyllaDB node us
 
 You can limit the user to read only, currently it only read table from the system keyspace.
 
-You can set a user and password from a file or environment variables.
+Use ``configure_scylla_datasource.py`` to set the connection, before or after you start the Scylla Monitoring Stack.
+It needs Python 3 with ``PyYAML`` (``python3-yaml``). When Grafana is running, the script restarts it, and only it.
 
-If the environment variables **SCYLLA_USER** and  **SCYLLA_PSSWD** are set, they will be used.
+.. code-block:: shell
 
-To set the user and password from a file, edit `grafana/datasource.scylla.yml`. Uncomment the **secureJsonData** part and set the user and password.
+   ./configure_scylla_datasource.py --hosts 10.0.0.1,10.0.0.2 --user scylla_monitoring --password-file password.txt
+
+An option changes its own setting, and the other settings stay as they are:
+
+========================================= ==================================================================================
+Option                                    What it sets
+========================================= ==================================================================================
+``--hosts``                               The nodes to connect to. Grafana reads only from nodes of their cluster.
+                                          The default port is 9042, or 9142 with TLS; for another port use ``host:port``,
+                                          with the same port for all the nodes
+``--user``, ``--password-file``           The CQL user and password. ``--password-file -`` reads the password from stdin
+``--no-login``                            Removes the user and password
+``--ca``                                  The CA of the nodes' certificates, up to its self-signed root. It turns on TLS and
+                                          the verification of the nodes: a node's certificate must be valid for its address
+``--client-cert``, ``--client-key``       The client certificate and its key, for a cluster that requires client
+                                          certificates (mTLS). It turns on TLS
+``--tls on|off``, ``--tls-verify on|off`` Turn TLS, or the verification of the nodes, on or off
+``--reset``                               Goes back to the default settings
+``--stack``                               Configures a secondary stack, as in ``start-all.sh --stack``
+``--no-restart``                          Only writes the files
+========================================= ==================================================================================
+
+For a cluster that requires client certificates:
+
+.. code-block:: shell
+
+   ./configure_scylla_datasource.py --hosts 10.0.0.1 --ca ca.crt --client-cert client.crt --client-key client.key
+
+When the cluster authenticates by certificate (``CertificateAuthenticator``), the certificate gives the role, and no user and password are needed.
+
+To rotate the credentials, run the script with the new ones only:
+
+.. code-block:: shell
+
+   ./configure_scylla_datasource.py --password-file new-password.txt
+   ./configure_scylla_datasource.py --client-cert new-client.crt --client-key new-client.key
+
+The script copies the certificates, so run it again when they change. Run it as the user that runs the Scylla Monitoring Stack.
+
+You can also set the user and password when you start the stack, with the environment variables **SCYLLA_USER** and **SCYLLA_PSSWD**.
+They replace all the connection settings, including the ones ``configure_scylla_datasource.py`` set, so use one of the two ways.
+Without them, ``start-all.sh`` keeps the connection settings that are already there.
 
 .. note:: It is best to use a dedicated user and password with limited privileges.
 
