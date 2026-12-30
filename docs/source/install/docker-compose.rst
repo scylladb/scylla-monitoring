@@ -17,7 +17,7 @@ Prerequisite
 ------------
 
 * ``docker`` with the ``docker compose`` plugin.
-* Python 3 with ``PyYAML`` (``python3-yaml``). Only Docker Compose needs Python; ``start-all.sh`` does not.
+* Python 3 with ``PyYAML`` (``python3-yaml``). ``start-all.sh`` does not need Python.
 
 Generate the Compose File
 -------------------------

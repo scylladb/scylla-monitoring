@@ -84,6 +84,10 @@ To validate that the Monitoring stack starts correctly, first in parallel to the
 
    As of ScyllaDB Monitoring 4.18, Grafana does not offer to publish snapshots to an external server. Set ``GF_SNAPSHOTS_EXTERNAL_ENABLED=true`` in ``env.sh`` to allow it.
 
+.. note::
+
+   As of ScyllaDB Monitoring 4.18, ``start-all.sh`` keeps the settings of the ScyllaDB (CQL) datasource between starts. A change in ``grafana/datasource.scylla.yml`` applies only to the first start, and a start without ``SCYLLA_USER`` and ``SCYLLA_PSSWD`` keeps the user and password of the previous one. Use ``configure_scylla_datasource.py`` to change the settings, and its ``--reset`` option to go back to the defaults. A start with ``SCYLLA_USER`` and ``SCYLLA_PSSWD`` replaces all the settings of the datasource, including the ones the script set, so when you use the script, remove both from ``env.sh`` and from the environment.
+
 Browse to ``http://{ip}:9091``
 And check the Grafana dashboard
 
