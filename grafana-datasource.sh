@@ -54,9 +54,12 @@ if [ -z "$LOKI_ADDRESS" ]; then
 else
 	sed "s/LOKI_ADDRESS/$LOKI_ADDRESS/" grafana/datasource.loki.yml >$BASE_DIR/datasource.loki.yaml
 fi
+SCYLLA_DATASOURCE=$BASE_DIR/datasource.scylla.yml
 if [ -z "$SCYLLA_USER" ] || [ -z "$SCYLLA_PSSWD" ]; then
-	cp grafana/datasource.scylla.yml $BASE_DIR/datasource.scylla.yml
+	# without a user and password, an existing file stays as it is
+	[ -f "$SCYLLA_DATASOURCE" ] || cp grafana/datasource.scylla.yml "$SCYLLA_DATASOURCE"
 else
+	# a user and password replace the file
 	# YAML single-quoted strings, with ' doubled, take any value as is. The
 	# replacements are quoted so a & in them stays literal.
 	user="'${SCYLLA_USER//\'/\'\'}'"
@@ -64,8 +67,8 @@ else
 	datasource=$(<grafana/datasource.psswd.scylla.yml)
 	datasource=${datasource//"'SCYLLA_USER'"/"$user"}
 	datasource=${datasource//"'SCYLLA_PSSWD'"/"$psswd"}
-	rm -f $BASE_DIR/datasource.scylla.yml
-	(umask 077 && printf '%s\n' "$datasource" >$BASE_DIR/datasource.scylla.yml)
+	rm -f "$SCYLLA_DATASOURCE"
+	(umask 077 && printf '%s\n' "$datasource" >"$SCYLLA_DATASOURCE")
 fi
 
 if [[ "$SCRAP_INTERVAL" != "" ]]; then

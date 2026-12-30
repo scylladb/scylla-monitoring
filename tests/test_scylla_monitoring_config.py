@@ -1132,6 +1132,31 @@ def test_docker_proxy():
         smc.load(write_config(tmp, cfg))
 
 
+def test_removed_login():
+    """start-all.sh keeps the ScyllaDB datasource file when it gets no login:
+    a stack restart without one removes the file with the old login, and
+    keeps a file of configure_scylla_datasource.py."""
+    with tempfile.TemporaryDirectory() as tmp:
+        host = FakeHost()
+        args, stack = make_stack(tmp, host)
+        cfg = example()
+        path = os.path.join(tmp, "grafana/provisioning/datasources/datasource.scylla.yml")
+        smc.write_file(path, "password: old\n")
+        assert apply(args, stack, host, cfg) == 0
+        assert os.path.exists(path)
+        del cfg["grafana"]["datasource"]
+        args.force = True
+        for text, kept in (("password: old\n", False), ("# Written by configure_scylla_datasource.py\n", True)):
+            smc.write_file(path, text)
+            cfg["generation"] = "g-%s" % kept
+            cfg["grafana"]["default_theme"] = "dark" if kept else "light"
+            cfg["stack"]["extra_flags"] = ["--no-cdc"] if kept else ["--no-cas"]
+            host.commands.clear()
+            assert apply(args, stack, host, cfg) == 0
+            assert "start-all.sh -v" in names(host), names(host)
+            assert os.path.exists(path) == kept
+
+
 def test_thanos_datasource():
     """--no-thanos-datasource, from grafana.thanos_datasource or
     stack.extra_flags, writes thanos.yaml as a file that deletes the data
