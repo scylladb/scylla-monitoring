@@ -8,7 +8,7 @@
 #
 # The name is the packer `monitor_image_name`, e.g.
 #   scylladb-monitor-4-16-0-rc0-2026-06-28t11-42-58z
-# A trailing '*' is allowed to match several builds, e.g.
+# A trailing '*' after a full version matches several builds of it, e.g.
 #   scylladb-monitor-4-16-0-rc*
 #
 # AWS regions and the GCP project are read from scylla-monitor-template.json,
@@ -44,6 +44,12 @@ case "$CLOUD" in aws|gcp|all) ;; *) echo "--cloud must be aws, gcp or all" >&2; 
 # keeps shell/regex metacharacters out of the cloud filters below.
 if ! printf '%s\n' "$NAME" | grep -Eq '^scylladb-monitor-[A-Za-z0-9._-]+\*?$'; then
   echo "refusing: name must match ^scylladb-monitor-[A-Za-z0-9._-]+\*?$ (got '$NAME')" >&2
+  exit 1
+fi
+# A wildcard must follow a full X-Y-Z version and a hyphen: 4-16-0-* matches both
+# the RC and the GA images, 4-16-0-rc* matches only the RC images.
+if [[ "$NAME" == *'*' && ! "$NAME" =~ ^scylladb-monitor-[0-9]+-[0-9]+-[0-9]+-.*\*$ ]]; then
+  echo "refusing: a wildcard needs a full version, e.g. scylladb-monitor-4-16-0-rc* (got '$NAME')" >&2
   exit 1
 fi
 

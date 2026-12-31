@@ -4,14 +4,58 @@ on:
   pull_request_target:
     types: [opened, edited, ready_for_review, review_requested, labeled, unlabeled, closed]
 
-permissions:
-  contents: read
-  pull-requests: write
-  issues: write
+permissions: {}
 
 jobs:
+  # The sync writes to Jira with a secret, so run it only for events caused by
+  # someone with triage access or above. Each event syncs only its own change:
+  # when a maintainer labels an outside contributor's PR, the label is synced,
+  # but not the steps for opening the PR (the move to In Progress and the
+  # PR-created comment). Give regular contributors triage access.
+  authorize:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      trusted: ${{ steps.check.outputs.trusted }}
+    steps:
+      - name: Check the sender's repository access
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          # Only a 404 (not a user) means untrusted. Retry any other error, then
+          # fail the job so that a skipped sync is visible and can be re-run.
+          for attempt in 1 2 3; do
+            if trusted=$(gh api "repos/$REPO/collaborators/$SENDER/permission" \
+              --jq '.user.permissions.triage' 2>"$RUNNER_TEMP/error"); then
+              break
+            fi
+            cat "$RUNNER_TEMP/error" >&2
+            if grep -q 'HTTP 404' "$RUNNER_TEMP/error"; then
+              trusted=false
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::Could not check the repository access of $SENDER"
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
+          [ "$trusted" = true ] || trusted=false
+          echo "$SENDER trusted=$trusted"
+          echo "trusted=$trusted" >> "$GITHUB_OUTPUT"
+
   jira-sync:
-    uses: scylladb/github-automation/.github/workflows/main_pr_events_jira_sync.yml@main
+    needs: authorize
+    if: needs.authorize.outputs.trusted == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+    uses: scylladb/github-automation/.github/workflows/main_pr_events_jira_sync.yml@89e46b8bb64f3590808ebf10659ee348f94570e7 # main, 2026-12-29
     with:
       caller_action: ${{ github.event.action }}
     secrets:
